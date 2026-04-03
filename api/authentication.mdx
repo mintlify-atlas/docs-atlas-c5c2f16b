@@ -1,0 +1,136 @@
+---
+title: "Authentication"
+description: "Authenticate with the Foodsoft API using OAuth2."
+---
+
+Foodsoft uses OAuth2 for API authentication. Before making API calls, you need to register an application and obtain an access token.
+
+## Register an OAuth application
+
+A Foodsoft admin must register your application before you can obtain tokens.
+
+<Steps>
+  <Step title="Open the Apps screen">
+    In Foodsoft, go to **Administration** → **Configuration** and click the **Apps** button.
+  </Step>
+  <Step title="Create a new application">
+    Click **New application**. Enter a name for your app and set the **Redirect URI** to your application's callback URL. For client-side apps, uncheck **Confidential**.
+  </Step>
+  <Step title="Copy your credentials">
+    After saving, click the application name to view the **Application UID** (client ID) and **Secret**. Keep these safe — the secret is shown only once.
+  </Step>
+</Steps>
+
+## Choose an auth flow
+
+<Tabs>
+  <Tab title="Authorization code (server-side)">
+    Recommended for server-side web applications. The user logs in to Foodsoft, is redirected back to your app with an authorization code, and your server exchanges that code for an access token.
+
+    **Step 1 — Redirect the user to Foodsoft:**
+    ```
+    GET https://your-foodsoft.example.com/f/oauth/authorize
+      ?client_id=YOUR_CLIENT_ID
+      &redirect_uri=https://yourapp.example.com/callback
+      &response_type=code
+    ```
+
+    **Step 2 — Exchange the code for a token:**
+    ```bash
+    curl -X POST https://your-foodsoft.example.com/f/oauth/token \
+      -d grant_type=authorization_code \
+      -d client_id=YOUR_CLIENT_ID \
+      -d client_secret=YOUR_SECRET \
+      -d code=AUTHORIZATION_CODE \
+      -d redirect_uri=https://yourapp.example.com/callback
+    ```
+
+    **Response:**
+    ```json
+    {
+      "access_token": "1234567890abcdef...",
+      "token_type": "Bearer",
+      "expires_in": 7200,
+      "refresh_token": "abcdef1234567890..."
+    }
+    ```
+  </Tab>
+  <Tab title="Implicit (client-side)">
+    Recommended for browser-based applications. The access token is returned directly in the URL fragment after the user logs in. Register the app with **Confidential** unchecked.
+
+    **Redirect the user:**
+    ```
+    GET https://your-foodsoft.example.com/f/oauth/authorize
+      ?client_id=YOUR_CLIENT_ID
+      &redirect_uri=https://yourapp.example.com/callback
+      &response_type=token
+    ```
+
+    After login, Foodsoft redirects to:
+    ```
+    https://yourapp.example.com/callback#access_token=TOKEN&token_type=bearer
+    ```
+
+    Read the token from `window.location.hash` in JavaScript.
+
+    <Warning>
+      Review [RFC 6819 sections 4.4.2 and 4.4.3](http://tools.ietf.org/html/rfc6819#section-4.4.2) before using the implicit flow in production.
+    </Warning>
+  </Tab>
+  <Tab title="Password credentials">
+    For scripts or trusted applications that need a token without user interaction.
+
+    ```bash
+    curl -X POST https://your-foodsoft.example.com/f/oauth/token \
+      -d grant_type=password \
+      -d client_id=YOUR_CLIENT_ID \
+      -d username=admin \
+      -d password=secret
+    ```
+
+    **Response:**
+    ```json
+    {
+      "access_token": "1234567890abcdef...",
+      "token_type": "Bearer",
+      "expires_in": 7200
+    }
+    ```
+  </Tab>
+</Tabs>
+
+## Use the access token
+
+Pass the token in the `Authorization` header for all API requests:
+
+```bash
+curl https://your-foodsoft.example.com/f/api/v1/orders \
+  -H "Authorization: Bearer YOUR_ACCESS_TOKEN"
+```
+
+Alternatively, pass it as a query parameter (less recommended):
+
+```bash
+curl "https://your-foodsoft.example.com/f/api/v1/orders?access_token=YOUR_ACCESS_TOKEN"
+```
+
+## OAuth scopes
+
+Each token is granted specific scopes that control which endpoints it can access.
+
+| Scope | Access |
+|-------|--------|
+| `user:read` | Read current user profile |
+| `group_orders:user` | Read and write the current user's order |
+| `orders:read` | List all orders (read-only) |
+| `finance:user` | Read current user's financial transactions |
+| `finance:read` | Read all financial transactions (admin) |
+| `offline_access` | Token survives logout |
+
+<Note>
+  OAuth scopes may change before the next Foodsoft release. Check the Swagger UI at `/api-docs` on your installation for the current scope list.
+</Note>
+
+## Token expiry and logout
+
+Tokens expire after a set period. When a user logs out of Foodsoft, all their active tokens are revoked — **except** tokens that include the `offline_access` scope, which allows background/offline applications to continue operating.

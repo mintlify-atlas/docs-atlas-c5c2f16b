@@ -1,0 +1,146 @@
+---
+title: "Production deployment"
+description: "Deploy Foodsoft to production using Docker."
+---
+
+The recommended way to run Foodsoft in production is with Docker using the [official image on Docker Hub](https://hub.docker.com/r/foodcoops/foodsoft/). The image bundles the Rails application, asset pipeline output, and the `supercronic` cron runner.
+
+<Info>
+  The official image is built on Ruby 3.4 and targets a MySQL/MariaDB database. A Redis instance is required for background job queuing.
+</Info>
+
+## Prerequisites
+
+Before starting, you need:
+
+- A MySQL or MariaDB database (empty database + credentials)
+- A Redis instance
+- A `config/app_config.yml` file (copy and customize `app_config.yml.SAMPLE`)
+- A reverse proxy (nginx, Caddy, etc.) for SSL termination
+
+## Required environment variables
+
+| Variable | Description |
+|---|---|
+| `SECRET_KEY_BASE` | Random secret string, minimum 30 characters. Generate with `rake secret`. |
+| `DATABASE_URL` | MySQL connection string. See [Environment variables](/deployment/environment-variables). |
+| `REDIS_URL` | Redis connection string, e.g. `redis://redis.host:6379`. |
+
+See [Environment variables](/deployment/environment-variables) for the full list including optional variables.
+
+## Preparing the configuration file
+
+Copy the sample configuration and edit it for your setup:
+
+```bash
+cp config/app_config.yml.SAMPLE config/app_config.yml
+```
+
+At minimum, set your foodcoop's name, contact details, and email sender address. You will mount this file into the container as a read-only volume.
+
+## Setting up the database
+
+Run database setup once before starting the application for the first time:
+
+```bash
+docker run --name foodsoft_setup --rm \
+  -e SECRET_KEY_BASE \
+  -e DATABASE_URL \
+  -e REDIS_URL \
+  -v $(pwd)/config/app_config.yml:/usr/src/app/config/app_config.yml:ro \
+  foodcoops/foodsoft:latest \
+  bundle exec rake db:setup
+```
+
+<Warning>
+  `db:setup` creates tables and seeds the database with initial data. Only run this once. For subsequent upgrades, use `db:migrate` instead. See [Upgrading Foodsoft](/deployment/upgrades).
+</Warning>
+
+## Running the web server
+
+Start the web process, exposing port 3000:
+
+```bash
+docker run --name foodsoft_web \
+  -p 3000:3000 \
+  -e SECRET_KEY_BASE \
+  -e DATABASE_URL \
+  -e REDIS_URL \
+  -e RAILS_FORCE_SSL=false \
+  -v $(pwd)/config/app_config.yml:/usr/src/app/config/app_config.yml:ro \
+  foodcoops/foodsoft:latest
+```
+
+<Note>
+  Set `RAILS_FORCE_SSL=false` if SSL is handled by your reverse proxy rather than by Rails itself. If Rails is the SSL termination point, omit this variable.
+</Note>
+
+The default `CMD` in the Docker image starts the web process. The application listens on `PORT` (default `3000`).
+
+## Running the background worker
+
+The worker processes background jobs such as order emails and notifications. It should run continuously alongside the web server:
+
+```bash
+docker run --name foodsoft_worker \
+  -e SECRET_KEY_BASE \
+  -e DATABASE_URL \
+  -e REDIS_URL \
+  -v $(pwd)/config/app_config.yml:/usr/src/app/config/app_config.yml:ro \
+  foodcoops/foodsoft:latest \
+  ./proc-start worker
+```
+
+## Running cron jobs
+
+Periodic tasks (like closing orders on schedule) are handled by `supercronic`. Run it as a separate container:
+
+```bash
+docker run --name foodsoft_cron \
+  -e SECRET_KEY_BASE \
+  -e DATABASE_URL \
+  -e REDIS_URL \
+  -v $(pwd)/config/app_config.yml:/usr/src/app/config/app_config.yml:ro \
+  foodcoops/foodsoft:latest \
+  ./proc-start cron
+```
+
+## Running the reply email server (optional)
+
+If you want members to reply to messages via email, run the SMTP server process:
+
+```bash
+docker run --name foodsoft_mail \
+  -e SECRET_KEY_BASE \
+  -e DATABASE_URL \
+  -e REDIS_URL \
+  -e SMTP_SERVER_PORT=2525 \
+  -v $(pwd)/config/app_config.yml:/usr/src/app/config/app_config.yml:ro \
+  foodcoops/foodsoft:latest \
+  ./proc-start mail
+```
+
+## Process summary
+
+The Procfile defines all available process types:
+
+| Process | Command | Purpose |
+|---|---|---|
+| `web` | `bundle exec rails server` | Serves HTTP requests |
+| `worker` | `bundle exec rake resque:work` | Processes background jobs |
+| `cron` | `supercronic crontab` | Runs scheduled tasks |
+| `mail` | `bundle exec rake foodsoft:reply_email_smtp_server` | Handles inbound email replies |
+
+## Building the image yourself
+
+If you need to customize the image, build it from the source directory:
+
+```bash
+docker build --tag foodsoft:latest --rm .
+```
+
+Replace `foodcoops/foodsoft:latest` with `foodsoft:latest` in all commands above.
+
+## Using docker-compose
+
+For a full production setup with all processes, a reverse proxy, and a database, use docker-compose. The [foodcoops.net production setup](https://github.com/foodcoops/foodcoops.net) is a public reference implementation you can use as a starting point.

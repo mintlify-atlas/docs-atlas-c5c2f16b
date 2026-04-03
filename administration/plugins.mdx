@@ -1,0 +1,186 @@
+---
+title: "Plugins"
+description: "Extend Foodsoft with built-in plugins for wiki, messaging, payments, and more."
+---
+
+Foodsoft ships with a set of built-in plugins located in the `plugins/` directory. Some are enabled by default; others must be explicitly activated. Each plugin adds a specific feature and can be toggled per foodcoop in `app_config.yml` or via the admin Config screen.
+
+## Available plugins
+
+<AccordionGroup>
+  <Accordion title="wiki — Collaborative wiki pages">
+    Adds a Wiki section to the navigation. Members can create and edit pages collaboratively. Useful for internal documentation, recipes, meeting notes, and onboarding guides.
+
+    **Enabled by default.** Disable with:
+
+    ```yaml app_config.yml
+    use_wiki: false
+    ```
+  </Accordion>
+
+  <Accordion title="messages — Internal messaging">
+    Adds a Messages section for internal communication between members and workgroups. Supports rich text and attachments. Members can reply via email if `reply_email_domain` is configured.
+
+    **Enabled by default.** Disable with:
+
+    ```yaml app_config.yml
+    use_messages: false
+    ```
+
+    To enable email replies, also set:
+
+    ```yaml app_config.yml
+    reply_email_domain: reply.foodcoop.example.com
+    ```
+
+    Then run the reply email SMTP server process (see the `mail` entry in the Procfile).
+  </Accordion>
+
+  <Accordion title="polls — Member polls">
+    Adds a Polls section where members can create and respond to polls. Useful for collective decision-making.
+
+    **Enabled by default.** Disable with:
+
+    ```yaml app_config.yml
+    use_polls: false
+    ```
+  </Accordion>
+
+  <Accordion title="links — External service links">
+    Adds a Links section in the navigation for linking to external services related to the foodcoop. Supports an indirect mode that generates one-time login URLs, allowing workgroups to provide access to external services without sharing credentials.
+
+    **Enabled by default.** No configuration flag required to activate.
+  </Accordion>
+
+  <Accordion title="discourse — Discourse SSO integration">
+    Allows members to log in via Discourse, or configures Foodsoft as an SSO provider for a Discourse forum. A login button is added to the sign-in screen when enabled.
+
+    **Enabled by default**, but inactive until configured. Requires both:
+
+    ```yaml app_config.yml
+    discourse_url: https://forum.example.com
+    discourse_sso_secret: your_sso_secret_here
+    ```
+
+    To make Foodsoft the SSO provider, also set:
+
+    ```yaml app_config.yml
+    discourse_sso: true
+    ```
+
+    The SSO endpoint will be at `/:foodcoop/discourse/sso`.
+  </Accordion>
+
+  <Accordion title="documents — File document library">
+    Adds a Documents section where members can upload and download shared files. Files are stored in Active Storage.
+
+    **Not enabled by default.** Activate with:
+
+    ```yaml app_config.yml
+    use_documents: true
+    ```
+
+    <Warning>
+      Members can upload any file type. There is no virus scanning or executable file protection. Review your security requirements before enabling this plugin in a public-facing deployment.
+    </Warning>
+  </Accordion>
+
+  <Accordion title="mollie — Online payments">
+    Integrates the Mollie payment platform so members can top up their balance using iDEAL, credit card, or other online payment methods.
+
+    **Not enabled by default.** Requires a Mollie account. Configure with:
+
+    ```yaml app_config.yml
+    use_mollie: true
+    mollie:
+      api_key: live_your_mollie_api_key_here
+      charge_fees: true   # pass transaction fees to the member
+      currency: EUR       # must match the foodcoop's currency setting
+    ```
+
+    Members are directed to `/:foodcoop/payments/mollie/new` to initiate a payment.
+  </Accordion>
+
+  <Accordion title="b85 — B85/BNN remote ordering">
+    Adds support for the B85 order format used by German organic wholesalers. Enables FTP-based remote ordering via the BNN/B85 mailbox protocol.
+
+    **Not enabled by default.** Activate with:
+
+    ```yaml app_config.yml
+    use_b85: true
+    ```
+
+    Once enabled, suppliers can have "FTP (BNN/B85)" selected as their remote order method.
+  </Accordion>
+
+  <Accordion title="current_orders — Multi-order management">
+    Provides screens for managing multiple simultaneously open orders — useful when a foodcoop runs several orders with the same pickup day. Adds consolidated views for receiving, balancing, and editing across all open orders at once.
+
+    **Not enabled by default.** Activate with:
+
+    ```yaml app_config.yml
+    use_current_orders: true
+    ```
+
+    <Warning>
+      Always settle orders from the previous order cycle before closing new ones. Leaving orders unsettled across cycles causes articles from different dates to mix in the consolidated views.
+    </Warning>
+  </Accordion>
+
+  <Accordion title="printer — Network printer queue">
+    Adds a printer queue that allows members to send PDFs to a networked printer with one click. A client device (such as a Raspberry Pi) connected to a printer polls for jobs via WebSocket and prints them automatically.
+
+    **Not enabled by default.** Configure with:
+
+    ```yaml app_config.yml
+    printer_token: your_random_auth_token_here
+    ```
+
+    The plugin communicates over WebSocket at `/:foodcoop/printer/socket`. Your web server must support WebSocket connections.
+
+    <Warning>
+      The current implementation uses socket hijack, which is not supported by the `thin` web server. Use `puma` with caution, as WebSocket support with Foodsoft is not fully tested.
+    </Warning>
+  </Accordion>
+
+  <Accordion title="uservoice — Feedback widget">
+    Embeds a UserVoice feedback widget into Foodsoft, giving members an in-app way to submit feedback or support requests.
+
+    **Not enabled by default.** Requires a UserVoice account. Configure with:
+
+    ```yaml app_config.yml
+    use_uservoice: true
+    uservoice:
+      api_key: YourUservoiceApiKey
+      set:
+        accent_color: '#448dd6'
+      addTrigger:
+        mode: contact
+        trigger_position: bottom-left
+    ```
+  </Accordion>
+</AccordionGroup>
+
+## Enabling and disabling plugins
+
+Most plugins are toggled via a `use_<plugin>` key in `app_config.yml` or in the admin Config screen. The table below summarizes the toggle key for each plugin:
+
+| Plugin | Toggle key | Default |
+|---|---|---|
+| wiki | `use_wiki` | enabled |
+| messages | `use_messages` | enabled |
+| polls | `use_polls` | enabled |
+| links | _(always on when installed)_ | enabled |
+| discourse | `discourse_url` + `discourse_sso_secret` | enabled (inactive until configured) |
+| documents | `use_documents` | disabled |
+| mollie | `use_mollie` | disabled |
+| b85 | `use_b85` | disabled |
+| current_orders | `use_current_orders` | disabled |
+| printer | `printer_token` | disabled |
+| uservoice | `use_uservoice` | disabled |
+
+## Plugin maintenance
+
+Plugins bundled with Foodsoft and enabled by default are maintained by the core development team. Plugins that are not enabled by default have their own maintainers listed in the plugin's README.
+
+If a plugin's tests fail after a core update and its maintainers are no longer active, the core team may remove the plugin from the repository. If you depend on a non-default plugin, consider volunteering as a plugin maintainer.

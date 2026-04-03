@@ -1,0 +1,73 @@
+---
+title: "Administration overview"
+description: "Overview of Foodsoft admin features and controls."
+---
+
+The admin panel gives designated administrators full control over the foodcoop's members, groups, finances, and application settings. To access it, log in as a user with the **Admin** role and click **Administration** in the top navigation bar.
+
+<Note>
+  Only users with the Admin role can access the administration panel. Workgroup coordinators have limited management rights within their own group but cannot access the full admin panel.
+</Note>
+
+## Main sections
+
+<CardGroup cols={2}>
+  <Card title="Users" icon="users">
+    Create, edit, and deactivate member accounts. Assign roles (Admin, Finance, Orders, Article Meta, Suppliers, Pickups) and reset passwords. View a member's order history and group memberships.
+  </Card>
+  <Card title="Workgroups" icon="people-group">
+    Manage non-ordering groups responsible for tasks like delivery coordination, accounting, or IT. Assign members to workgroups and designate workgroup coordinators.
+  </Card>
+  <Card title="Ordergroups" icon="basket-shopping">
+    Manage the ordering units of the foodcoop. Each ordergroup represents a household or individual that places orders and maintains a balance. View account balances and order activity.
+  </Card>
+  <Card title="Config" icon="sliders">
+    Adjust foodcoop-wide settings such as name, contact details, price markup, tax defaults, locale, currency, plugin toggles, and PDF options. Most settings from `app_config.yml` can be overridden here at runtime.
+  </Card>
+  <Card title="Finance" icon="coins">
+    Access transaction logs, record manual balance adjustments, manage invoices, and reconcile bank transactions. Users with the Finance role can also access this section without full Admin access.
+  </Card>
+  <Card title="Apps / OAuth" icon="key">
+    Register and manage OAuth applications that connect to the Foodsoft API. Used for integrating third-party tools or custom scripts with read or write access to foodcoop data.
+  </Card>
+</CardGroup>
+
+## Roles and permissions
+
+Foodsoft uses a role-based permission system. Roles are assigned per user and grant access to specific sections of the application.
+
+| Role | Access |
+|---|---|
+| **Admin** | Full access to the administration panel and all sections |
+| **Finance** | Access to the Finance section: transactions, balancing, invoices, and bank accounts |
+| **Invoices** | Invoice management only (subset of Finance) |
+| **Orders** | Can create, finish, and send orders |
+| **Article meta** | Can create and edit articles and suppliers |
+| **Suppliers** | Can manage supplier records |
+| **Pickups** | Can view and manage pickup documents |
+
+A user can hold multiple roles simultaneously. Roles are granted by adding the user to a workgroup that has the relevant role flag enabled (see [Members and groups](/features/members-and-groups)).
+
+## Accessing the admin panel
+
+<Steps>
+  <Step title="Log in">
+    Log in with an account that has the Admin role.
+  </Step>
+  <Step title="Open Administration">
+    Click **Administration** in the top navigation bar. This link is only visible to users with the Admin role.
+  </Step>
+  <Step title="Navigate sections">
+    Use the sidebar links to move between Users, Workgroups, Ordergroups, Config, Finance, and Apps.
+  </Step>
+</Steps>
+
+## Runtime configuration
+
+The **Config** section in the admin panel exposes most settings from `app_config.yml` as a web form. Changes made here take effect immediately without restarting the application and apply only to the current foodcoop scope.
+
+<Tip>
+  Settings configured in the Config screen take precedence over the values in `app_config.yml` for that foodcoop. Use `app_config.yml` for server-level defaults and the Config screen for per-coop customization.
+</Tip>
+
+For a full reference of available configuration keys, see the [Configuration guide](/getting-started/configuration).

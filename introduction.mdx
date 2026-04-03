@@ -1,0 +1,67 @@
+---
+title: "Welcome to Foodsoft"
+description: "Web-based software to manage a non-profit food cooperative — product catalog, ordering, accounting, and job scheduling."
+---
+
+Foodsoft helps food cooperatives run their day-to-day operations online. Members browse the product catalog, place orders, track their account balance, and sign up for work shifts — all in one place. Administrators manage suppliers, process deliveries, balance finances, and configure the coop to match their workflows.
+
+<CardGroup cols={2}>
+  <Card title="Quick installation" icon="rocket" href="/getting-started/installation">
+    Set up Foodsoft locally in minutes using Ruby on Rails or Docker
+  </Card>
+  <Card title="Configuration guide" icon="sliders" href="/getting-started/configuration">
+    Customize your foodcoop name, currency, pricing rules, and more
+  </Card>
+  <Card title="Core features" icon="list-check" href="/features/ordering">
+    Learn about ordering, the product catalog, finance, and job scheduling
+  </Card>
+  <Card title="API reference" icon="code" href="/api/introduction">
+    Integrate with Foodsoft using the OAuth2 REST API
+  </Card>
+</CardGroup>
+
+## What Foodsoft does
+
+Foodsoft is a collective do-it-yourself supermarket platform. Members order products online and collect them on a specified pickup day. Everyone contributes a bit of work to keep the coop running.
+
+<CardGroup cols={2}>
+  <Card title="Ordering" icon="basket-shopping" href="/features/ordering">
+    Group-based ordering with tolerance quantities and balance enforcement
+  </Card>
+  <Card title="Product catalog" icon="tag" href="/features/product-catalog">
+    Manage articles, suppliers, categories, and shared article lists
+  </Card>
+  <Card title="Finance" icon="coins" href="/features/finance">
+    Track member balances, invoices, bank transactions, and financial links
+  </Card>
+  <Card title="Members & groups" icon="users" href="/features/members-and-groups">
+    Ordergroups, workgroups, memberships, and role-based access
+  </Card>
+  <Card title="Job scheduling" icon="calendar-check" href="/features/job-scheduling">
+    Assign tasks and track participation with the apple point system
+  </Card>
+  <Card title="Plugins" icon="puzzle-piece" href="/administration/plugins">
+    Extend Foodsoft with wiki, messaging, polls, and payment integrations
+  </Card>
+</CardGroup>
+
+## Get up and running
+
+<Steps>
+  <Step title="Install Foodsoft">
+    Follow the [installation guide](/getting-started/installation) to set up Foodsoft locally, or use [Docker](/getting-started/docker-setup) for a quicker start.
+  </Step>
+  <Step title="Configure your foodcoop">
+    Edit `config/app_config.yml` to set your coop name, currency, pricing markup, and feature flags. See the [configuration guide](/getting-started/configuration).
+  </Step>
+  <Step title="Add suppliers and products">
+    Go to **Articles → Suppliers** to add your first supplier and build your product catalog.
+  </Step>
+  <Step title="Invite members">
+    Use the **Administration → Users** panel to invite members and assign them to ordergroups and workgroups.
+  </Step>
+</Steps>
+
+<Note>
+  Foodsoft is open-source software licensed under the AGPL v3. If you run it for others, you must make your changes available under the same license.
+</Note>

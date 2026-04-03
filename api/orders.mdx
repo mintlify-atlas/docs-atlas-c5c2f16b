@@ -1,0 +1,189 @@
+---
+title: "Orders"
+description: "API endpoints for listing orders and managing your ordergroup's order."
+---
+
+These endpoints let you read open orders, browse order articles, and place or update your ordergroup's order.
+
+**Required scope:** `orders:read` or `orders:write` for order/order-article endpoints; `group_orders:user` for managing your own order.
+
+## List orders
+
+```bash
+GET /{foodcoop}/api/v1/orders
+```
+
+Returns all orders visible to you (typically open orders).
+
+```bash
+curl https://your-foodsoft.example.com/f/api/v1/orders \
+  -H "Authorization: Bearer YOUR_ACCESS_TOKEN"
+```
+
+**Response:**
+```json
+{
+  "orders": [
+    {
+      "id": 5,
+      "name": "Weekly Vegetables",
+      "state": "open",
+      "starts": "2026-03-31T08:00:00Z",
+      "ends": "2026-04-02T20:00:00Z",
+      "supplier_id": 2
+    }
+  ],
+  "meta": { "page": 1, "per_page": 25, "total_count": 1 }
+}
+```
+
+<ResponseField name="id" type="integer">Unique order ID.</ResponseField>
+<ResponseField name="name" type="string">Display name of the order.</ResponseField>
+<ResponseField name="state" type="string">Order state: `open`, `finished`, or `closed`.</ResponseField>
+<ResponseField name="starts" type="string">ISO 8601 timestamp when the order opens.</ResponseField>
+<ResponseField name="ends" type="string">ISO 8601 timestamp when the order closes (may be null).</ResponseField>
+<ResponseField name="supplier_id" type="integer">ID of the associated supplier.</ResponseField>
+
+## Get an order
+
+```bash
+GET /{foodcoop}/api/v1/orders/:id
+```
+
+```bash
+curl https://your-foodsoft.example.com/f/api/v1/orders/5 \
+  -H "Authorization: Bearer YOUR_ACCESS_TOKEN"
+```
+
+## List order articles
+
+```bash
+GET /{foodcoop}/api/v1/order_articles
+```
+
+Returns articles available in open orders.
+
+```bash
+curl https://your-foodsoft.example.com/f/api/v1/order_articles \
+  -H "Authorization: Bearer YOUR_ACCESS_TOKEN"
+```
+
+**Response:**
+```json
+{
+  "order_articles": [
+    {
+      "id": 42,
+      "order_id": 5,
+      "quantity": 3,
+      "tolerance": 1,
+      "units_to_order": 1,
+      "article": {
+        "id": 10,
+        "name": "Organic Carrots",
+        "unit": "1 kg",
+        "price": 2.5,
+        "tax": 7.0
+      }
+    }
+  ]
+}
+```
+
+<ResponseField name="id" type="integer">Order article ID.</ResponseField>
+<ResponseField name="order_id" type="integer">ID of the parent order.</ResponseField>
+<ResponseField name="quantity" type="integer">Total quantity ordered by all groups.</ResponseField>
+<ResponseField name="tolerance" type="integer">Total tolerance ordered by all groups.</ResponseField>
+<ResponseField name="units_to_order" type="integer">Number of supplier units to order.</ResponseField>
+<ResponseField name="article" type="object">
+  <Expandable title="article fields">
+    <ResponseField name="id" type="integer">Article ID.</ResponseField>
+    <ResponseField name="name" type="string">Article name.</ResponseField>
+    <ResponseField name="unit" type="string">Unit size (e.g. `1 kg`, `500 ml`).</ResponseField>
+    <ResponseField name="price" type="number">Net price per unit.</ResponseField>
+    <ResponseField name="tax" type="number">VAT percentage.</ResponseField>
+  </Expandable>
+</ResponseField>
+
+## Get an order article
+
+```bash
+GET /{foodcoop}/api/v1/order_articles/:id
+```
+
+## List my group's order
+
+```bash
+GET /{foodcoop}/api/v1/user/group_order_articles
+```
+
+Returns the current user's ordergroup's selections for open orders.
+
+**Required scope:** `group_orders:user`
+
+```bash
+curl https://your-foodsoft.example.com/f/api/v1/user/group_order_articles \
+  -H "Authorization: Bearer YOUR_ACCESS_TOKEN"
+```
+
+## Place an order
+
+```bash
+POST /{foodcoop}/api/v1/user/group_order_articles
+```
+
+Add an article to your ordergroup's order.
+
+**Required scope:** `group_orders:user`
+
+<ParamField body="group_order_article.order_article_id" type="integer" required>
+  The ID of the order article to add to your group's order.
+</ParamField>
+
+<ParamField body="group_order_article.quantity" type="integer">
+  Number of units to order. Defaults to `0`.
+</ParamField>
+
+<ParamField body="group_order_article.tolerance" type="integer">
+  Tolerance quantity — extra units you're willing to accept if needed to complete a supplier unit. Defaults to `0`.
+</ParamField>
+
+```bash
+curl -X POST https://your-foodsoft.example.com/f/api/v1/user/group_order_articles \
+  -H "Authorization: Bearer YOUR_ACCESS_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"group_order_article": {"order_article_id": 42, "quantity": 2, "tolerance": 1}}'
+```
+
+## Update an order
+
+```bash
+PATCH /{foodcoop}/api/v1/user/group_order_articles/:id
+```
+
+Update the quantity or tolerance for an existing group order article.
+
+<ParamField body="group_order_article.quantity" type="integer">
+  Updated quantity.
+</ParamField>
+
+<ParamField body="group_order_article.tolerance" type="integer">
+  Updated tolerance.
+</ParamField>
+
+## Remove an order
+
+```bash
+DELETE /{foodcoop}/api/v1/user/group_order_articles/:id
+```
+
+Remove an article from your ordergroup's order.
+
+```bash
+curl -X DELETE https://your-foodsoft.example.com/f/api/v1/user/group_order_articles/7 \
+  -H "Authorization: Bearer YOUR_ACCESS_TOKEN"
+```
+
+<Note>
+  You can only add, update, or remove articles from **open** orders. Finished or closed orders are read-only. You can always delete articles from your order even if your balance is below the minimum, but adding or increasing quantities requires a sufficient balance and enough apple points.
+</Note>

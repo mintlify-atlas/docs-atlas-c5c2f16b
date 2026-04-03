@@ -1,0 +1,105 @@
+---
+title: "API introduction"
+description: "Overview of the Foodsoft REST API."
+---
+
+Foodsoft provides a JSON REST API that gives access to operations like listing open orders, updating your ordergroup's order, and managing financial transactions. Not all Foodsoft functionality is available through the API, but new endpoints are added over time.
+
+## Base URL
+
+All API v1 endpoints are scoped to a foodcoop slug:
+
+```
+https://your-foodsoft.example.com/{foodcoop}/api/v1/
+```
+
+Replace `{foodcoop}` with your foodcoop's identifier (e.g. `f` on many installations).
+
+<Info>
+  All responses are JSON. All requests that send a body should use `Content-Type: application/json`.
+</Info>
+
+## API reference (Swagger UI)
+
+The API is documented using [OpenAPI 3.0.1](https://github.com/OAI/OpenAPI-Specification) / [Swagger](https://swagger.io/). An interactive Swagger UI is available at:
+
+```
+https://your-foodsoft.example.com/api-docs
+```
+
+The machine-readable specification is served from `/api-docs` and can also be found in the repository at `doc/swagger.v1.yml`. You can load it into the public Swagger UI at [petstore.swagger.io](http://petstore.swagger.io/?url=https%3A%2F%2Fraw.githubusercontent.com%2Ffoodcoops%2Ffoodsoft%2Fmaster%2Fdoc%2Fswagger.v1.yml) to explore and test endpoints against a live Foodsoft instance.
+
+## Versioning
+
+Two API versions are currently available:
+
+| Version | Base path              | Status  |
+| ------- | ---------------------- | ------- |
+| v1      | `/{foodcoop}/api/v1/`  | Stable  |
+| v2      | `/{foodcoop}/api/v2/`  | Current |
+
+This documentation covers **v1**. The v2 API shares the same endpoint structure but includes additional resources such as shared supplier articles.
+
+## Available operations
+
+<CardGroup cols={2}>
+  <Card title="Orders" icon="basket-shopping" href="/api/orders">
+    List open orders, browse order articles, and manage your ordergroup's order.
+  </Card>
+  <Card title="Financial transactions" icon="receipt" href="/api/financial-transactions">
+    View account balance, list transactions, and create new transactions via self-service.
+  </Card>
+  <Card title="Article categories" icon="tag" href="/api/article-categories">
+    Retrieve the list of article categories used in the foodcoop.
+  </Card>
+  <Card title="User" icon="user" href="/api/user">
+    Get your profile, the foodcoop configuration, and the navigation structure.
+  </Card>
+</CardGroup>
+
+## Authentication
+
+All endpoints require a valid OAuth2 access token. See [Authentication](/api/authentication) for how to obtain one.
+
+```bash
+curl https://your-foodsoft.example.com/f/api/v1/orders \
+  -H "Authorization: Bearer YOUR_ACCESS_TOKEN"
+```
+
+## Pagination
+
+Collection endpoints return paginated results. Use the `per_page` and `page` query parameters to control pagination.
+
+<ResponseField name="meta.page" type="number">
+  Current page number.
+</ResponseField>
+
+<ResponseField name="meta.per_page" type="number">
+  Number of items per page.
+</ResponseField>
+
+<ResponseField name="meta.total_pages" type="number">
+  Total number of pages.
+</ResponseField>
+
+<ResponseField name="meta.total_count" type="number">
+  Total number of records matching the query.
+</ResponseField>
+
+## Error responses
+
+All errors return a JSON body with an `error` code and a human-readable `error_description`.
+
+```json
+{
+  "error": "not_found",
+  "error_description": "Couldn't find Order with 'id'=99"
+}
+```
+
+| HTTP status | Error code           | Meaning                                          |
+| ----------- | -------------------- | ------------------------------------------------ |
+| 401         | `invalid_token`      | Missing or invalid access token.                 |
+| 403         | `forbidden`          | Valid token, but insufficient scope or permissions. |
+| 404         | `not_found`          | Resource does not exist.                         |
+| 422         | `not_acceptable`     | Request data was invalid or could not be saved.  |

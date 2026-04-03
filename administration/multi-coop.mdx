@@ -1,0 +1,137 @@
+---
+title: "Multi-coop installation"
+description: "Run multiple food cooperatives from a single Foodsoft installation."
+---
+
+A single Foodsoft instance can serve multiple independent food cooperatives. Each coop gets its own URL prefix, its own configuration, and its own database. Members of one coop cannot see or access another coop's data.
+
+## How it works
+
+When `multi_coop_install` is enabled, Foodsoft routes requests based on a **scope** — a short identifier in the URL path:
+
+```
+https://foodsoft.example.com/:scope/
+```
+
+For example, two coops named `alpha` and `beta` would be accessible at:
+
+- `https://foodsoft.example.com/alpha/`
+- `https://foodsoft.example.com/beta/`
+
+Each scope maps to its own database and its own section in `app_config.yml`.
+
+## Enabling multi-coop mode
+
+In `config/app_config.yml`, set `multi_coop_install` to `true` under the `default` block:
+
+```yaml app_config.yml
+default: &defaults
+  multi_coop_install: true
+
+  # The scope to use when no scope is specified in the URL
+  default_scope: 'f'
+```
+
+<Warning>
+  Once `multi_coop_install` is enabled, every request must include a valid scope in the URL. Requests to the root path are redirected to the `default_scope`. Make sure `default_scope` matches an actual configured coop name.
+</Warning>
+
+## Scope names
+
+Scope names are used as URL prefixes and must match the pattern `/[-a-zA-Z0-9_]+/`. Keep them short and lowercase.
+
+```yaml app_config.yml
+default_scope: 'alpha'
+```
+
+<Note>
+  Scope names are case-sensitive. `Alpha` and `alpha` would be treated as different scopes.
+</Note>
+
+## Per-coop configuration
+
+Each coop can override default settings in `app_config.yml` by adding a block named after its scope. Settings not specified in a coop's block inherit from the `default` block via YAML anchors.
+
+```yaml app_config.yml
+default: &defaults
+  multi_coop_install: true
+  default_scope: 'alpha'
+  price_markup: 2.0
+  tax_default: 7.0
+
+production:
+  <<: *defaults
+
+alpha:
+  <<: *defaults
+  name: Alpha Foodcoop
+  contact:
+    email: alpha@foodcoop.example.com
+  use_wiki: true
+  use_messages: true
+
+beta:
+  <<: *defaults
+  name: Beta Foodcoop
+  contact:
+    email: beta@foodcoop.example.com
+  use_wiki: false
+  use_messages: false
+```
+
+## Separate databases per coop
+
+Each coop requires its own database. Configure separate databases in `config/database.yml`, one entry per scope name:
+
+```yaml database.yml
+alpha:
+  adapter: mysql2
+  encoding: utf8
+  database: foodsoft_alpha
+  username: foodsoft
+  password: secret
+  host: localhost
+
+beta:
+  adapter: mysql2
+  encoding: utf8
+  database: foodsoft_beta
+  username: foodsoft
+  password: secret
+  host: localhost
+```
+
+Run database setup for each coop separately by setting the `SCOPE` environment variable:
+
+```bash
+SCOPE=alpha bundle exec rake db:setup
+SCOPE=beta bundle exec rake db:setup
+```
+
+## Plugin toggles per coop
+
+In multi-coop mode, plugins can be enabled or disabled independently per coop. Use the config flags in each coop's block:
+
+```yaml app_config.yml
+alpha:
+  <<: *defaults
+  use_wiki: true
+  use_messages: true
+  use_polls: false
+
+beta:
+  <<: *defaults
+  use_wiki: false
+  use_messages: false
+  use_polls: true
+```
+
+See [Plugins](/administration/plugins) for the full list of available toggle flags.
+
+## Accessing the default scope
+
+When `multi_coop_install` is `true`, navigating to the root URL redirects users to `/:default_scope/`. Set `default_scope` to the most commonly used coop, or to a landing coop that members select from.
+
+<Tip>
+  For a public-facing multi-coop setup, you can place a static landing page at the root and configure each coop's Foodsoft instance at its own subdomain instead of a path prefix.
+</Tip>

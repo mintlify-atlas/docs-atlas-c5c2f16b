@@ -1,0 +1,304 @@
+---
+title: "Configuration"
+description: "Configure Foodsoft using app_config.yml for your food cooperative."
+---
+
+Foodsoft is configured through `config/app_config.yml`. Start by copying the sample file:
+
+```bash
+cp config/app_config.yml.SAMPLE config/app_config.yml
+```
+
+The file uses YAML with a `default` block and per-environment overrides (`development`, `test`, `production`). Settings under `default` apply to all environments unless overridden.
+
+```yaml app_config.yml structure
+default: &defaults
+  name: FC Test
+  # ... all settings go here
+
+development:
+  <<: *defaults
+
+production:
+  <<: *defaults
+```
+
+<Info>
+  Most options are commented out in the sample file. Uncomment and edit only the settings you need to change from their defaults.
+</Info>
+
+---
+
+## Settings reference
+
+<AccordionGroup>
+  <Accordion title="Foodcoop identity">
+    Basic information about your food cooperative displayed throughout the interface and used in generated documents and emails.
+
+    ```yaml
+    # Name of your foodcoop
+    name: FC Test
+
+    # Contact information (used in FAX messages and documents)
+    contact:
+      street: Grüne Straße 103
+      zip_code: "10997"
+      city: Berlin
+      country: Deutschland
+      email: foodsoft@foodcoop.test
+      phone: "030 323 23249"
+
+    # Public website of your foodcoop
+    homepage: http://www.foodcoop.test
+
+    # Link to your Foodsoft documentation
+    help_url: https://github.com/foodcoops/foodsoft/wiki/Doku
+
+    # Link to documentation for the apples-and-pears work system
+    applepear_url: https://github.com/foodcoops/foodsoft/wiki/%C3%84pfel-u.-Birnen
+
+    # Override the link to the Foodsoft software shown in the footer
+    # foodsoft_url: https://github.com/foodcoops/foodsoft
+
+    # Redirect users here after logging out
+    # logout_redirect_url: https://foodcoop.test
+    ```
+
+    ### Localization
+
+    ```yaml
+    # Default interface language (e.g. en, de, fr)
+    # default_locale: en
+
+    # Force the default language regardless of browser settings.
+    # Logged-in members still use the language from their profile.
+    # ignore_browser_locale: false
+
+    # Default timezone (e.g. UTC, Berlin, Amsterdam)
+    # time_zone: Berlin
+
+    # Currency symbol
+    # currency_unit: €
+
+    # Add a space between amount and currency symbol
+    # currency_space: true
+    ```
+  </Accordion>
+
+  <Accordion title="Ordering rules">
+    Controls how orders, pricing, and article tolerances behave.
+
+    ```yaml
+    # Price markup applied to all articles, in percent
+    price_markup: 2.0
+
+    # Default VAT percentage for new articles
+    tax_default: 7.0
+
+    # Whether tolerance quantities count toward the total article cost
+    # while an order is still open. Set to true to charge for tolerances
+    # before the order is finalized.
+    tolerance_is_costly: false
+
+    # Prevent ordergroups with fewer than this many apple points from placing orders.
+    # Comment out to disable the restriction entirely.
+    # stop_ordering_under: 75
+
+    # Show or hide apple point tracking. Set to false to hide entirely.
+    # Requires stop_ordering_under to also be commented out.
+    # use_apple_points: false
+
+    # Minimum account balance required to place an order (client-side check only)
+    # minimum_balance: 0
+
+    # Default recurring schedule for new orders (iCal RRULE format, no spaces)
+    # order_schedule:
+    #   ends:
+    #     recurr: FREQ=WEEKLY;INTERVAL=2;BYDAY=MO
+    #     time: '9:00'
+
+    # Enable the "box fill" phase: after the boxfill date, members can only
+    # change their order in ways that increase the total (helps fill incomplete boxes)
+    # use_boxfill: true
+    ```
+
+    <Note>
+      `stop_ordering_under` and `use_apple_points` are linked. If you disable apple points, you must also remove `stop_ordering_under`, since there would be no points to check against.
+    </Note>
+  </Accordion>
+
+  <Accordion title="Finance settings">
+    Options that control how member accounts and financial records are managed.
+
+    ```yaml
+    # If true, member accounts are charged manually via "Add new transactions"
+    # instead of automatically when orders are settled. Useful when you track
+    # received goods outside Foodsoft (e.g. on paper).
+    # charge_members_manually: true
+
+    # Show IBAN fields for suppliers and users
+    # use_iban: true
+
+    # Enable financial links to group transactions, invoices, and bank transactions.
+    # Also enables foodcoop-level transactions for double-entry accounting.
+    # use_financial_links: true
+
+    # Allow members to perform selected balancing actions themselves
+    # use_self_service: true
+    ```
+  </Accordion>
+
+  <Accordion title="Feature flags">
+    Toggle optional features and plugins on or off.
+
+    ```yaml
+    # Show or hide nickname fields; nicknames replace full names for other members
+    use_nick: false
+
+    # Built-in messaging system (enabled by default, set false to disable)
+    # use_messages: true
+
+    # Wiki feature (enabled by default, set false to disable)
+    # use_wiki: true
+
+    # Restrict member list visibility to administrators only
+    # disable_members_overview: true
+
+    # Work task scheduling
+    # tasks_period_days: 7     # days between periodic task cycles
+    # tasks_upfront_days: 49   # how far ahead tasks are pre-created
+    ```
+
+    ### PDF output
+
+    ```yaml
+    # Base font size for generated PDFs
+    # pdf_font_size: 12
+
+    # Paper size for generated PDFs
+    # pdf_page_size: A4
+
+    # Insert page breaks between sublists in group/article PDFs
+    # pdf_add_page_breaks: true
+
+    # Or configure per document type:
+    # pdf_add_page_breaks:
+    #   order_by_groups: true
+    #   order_by_articles: true
+    ```
+
+    ### Appearance
+
+    ```yaml
+    # Custom HTML footer (default shows a Foodsoft credit; use "blank" for none)
+    # page_footer: '<a href="http://www.foodcoop.test/">FC Test</a>'
+
+    # Inject custom CSS into every page
+    # custom_css: 'body { background-color: #fcffba; }'
+
+    # Add web analytics tracking code (e.g. Matomo) to the page footer
+    # webstats_tracking_code: |
+    #   <!-- Matomo -->
+    #   ...
+    ```
+
+    ### Custom fields
+
+    Add extra fields to user, ordergroup, supplier, or invoice forms:
+
+    ```yaml
+    # custom_fields:
+    #   user:
+    #     - name: address
+    #       label: Address
+    #     - name: birthday
+    #       label: Birthday
+    #       as: date_picker
+    ```
+  </Accordion>
+
+  <Accordion title="Email configuration">
+    Settings for outgoing mail and notification emails sent by Foodsoft.
+
+    ```yaml
+    # From address for all outgoing emails
+    email_sender: foodsoft@foodcoop.test
+
+    # Domain used when generating reply-to addresses
+    # reply_email_domain: reply.foodcoop.test
+
+    # External mailing list to use instead of the internal messaging system
+    # mailing_list: list@example.org
+    # mailing_list_subscribe: list-subscribe@example.org
+
+    # Error notification emails
+    notification:
+      error_recipients:
+        - admin@foodcoop.test
+      sender_address: '"Foodsoft Error" <foodsoft@foodcoop.test>'
+      email_prefix: "[Foodsoft]"
+    ```
+
+    ### Link generation in emails
+
+    Foodsoft needs to know your public URL to generate correct links inside emails. When not set, it falls back to the Rails environment config.
+
+    ```yaml
+    # protocol: https
+    # host: foodsoft.example.org
+    # port: 443
+    # script_name: "/"
+    ```
+  </Accordion>
+
+  <Accordion title="Multi-cooperative install">
+    Foodsoft can serve multiple food cooperatives from a single installation, each with its own database.
+
+    ```yaml
+    # Enable multi-coop mode
+    multi_coop_install: false
+
+    # The coop scope selected by default when none is specified in the URL.
+    # Use only characters matching /[-a-zA-Z0-9_]+/
+    default_scope: 'f'
+    ```
+
+    <Warning>
+      When `multi_coop_install` is `true`, you must create a separate database for each cooperative and configure them individually. See `MULTI_COOP_INSTALL` in the Foodsoft docs for details.
+    </Warning>
+  </Accordion>
+
+  <Accordion title="Shared lists (external article database)">
+    Sharedlists is a separate application that allows cooperatives to subscribe to a supplier's full assortment and share article data across multiple Foodsoft instances.
+
+    ```yaml
+    # shared_lists:
+    #   adapter: mysql2
+    #   host: localhost
+    #   database: sharedlists_development
+    #   username: root
+    #   password:
+    #   encoding: utf8
+    #   socket: /opt/lampp/var/mysql/mysql.sock
+
+    # Alternatively, reference an entry from database.yml by name:
+    # shared_lists: shared_lists
+
+    # Only auto-add new articles on sync when total article count is below this limit
+    # shared_supplier_article_sync_limit: 200
+    ```
+
+    <Info>
+      Using shared lists requires installing the [sharedlists application](https://github.com/foodcoops/sharedlists) with its own database separately from Foodsoft.
+    </Info>
+  </Accordion>
+
+  <Accordion title="Miscellaneous">
+    Additional settings that do not fit neatly into a single category.
+
+    ```yaml
+    # Delete uploaded attachment files after this many days
+    # attachment_retention_days: 365
+    ```
+  </Accordion>
+</AccordionGroup>

@@ -1,0 +1,138 @@
+---
+title: "Environment variables"
+description: "Required and optional environment variables for running Foodsoft."
+---
+
+Foodsoft reads its runtime configuration from environment variables and from `config/app_config.yml`. Environment variables control infrastructure connections and security settings. Application-level settings (foodcoop name, plugins, pricing) belong in `app_config.yml`.
+
+## Required variables
+
+These three variables must be set or Foodsoft will refuse to start.
+
+<AccordionGroup>
+  <Accordion title="SECRET_KEY_BASE">
+    A random secret string used to sign and encrypt session cookies and other sensitive data. Must be at least 30 characters. Use a cryptographically random value.
+
+    Generate a suitable value with:
+
+    ```bash
+    docker run --rm foodcoops/foodsoft:latest bundle exec rake secret
+    ```
+
+    **Example:**
+
+    ```bash
+    SECRET_KEY_BASE=a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2
+    ```
+
+    <Warning>
+      Keep this value secret and consistent across restarts. Changing it invalidates all active user sessions and signed tokens.
+    </Warning>
+  </Accordion>
+
+  <Accordion title="DATABASE_URL">
+    Full connection URL for the MySQL or MariaDB database. Foodsoft requires MySQL-compatible storage; PostgreSQL is not supported.
+
+    **Format:**
+
+    ```
+    mysql2://USER:PASSWORD@HOST/DATABASE?encoding=utf8
+    ```
+
+    **Example:**
+
+    ```bash
+    DATABASE_URL=mysql2://foodsoft:secret@db.example.com/foodsoft_production?encoding=utf8
+    ```
+
+    For multi-coop installations, each coop scope needs its own database entry in `database.yml`, not in `DATABASE_URL`. See [Multi-coop installation](/administration/multi-coop).
+  </Accordion>
+
+  <Accordion title="REDIS_URL">
+    Connection URL for the Redis instance used as the background job queue backend (Resque).
+
+    **Format:**
+
+    ```
+    redis://HOST:PORT[/DB]
+    ```
+
+    **Example:**
+
+    ```bash
+    REDIS_URL=redis://redis.example.com:6379
+    ```
+
+    Redis is also used for caching. The worker process reads this variable to know where to connect when processing jobs.
+  </Accordion>
+</AccordionGroup>
+
+## Optional variables
+
+| Variable | Default | Description |
+|---|---|---|
+| `RAILS_ENV` | `production` | Rails environment. Set in the Dockerfile; do not override in production. |
+| `RAILS_FORCE_SSL` | _(unset)_ | When set to `true`, Rails redirects all HTTP requests to HTTPS. Set to `false` if your reverse proxy handles SSL termination. |
+| `RAILS_LOG_TO_STDOUT` | `true` | Sends Rails logs to stdout instead of a file. Set in the Dockerfile; leave as-is for containerized deployments. |
+| `RAILS_SERVE_STATIC_FILES` | `true` | Enables Rails to serve precompiled assets directly. Enabled in the Dockerfile. Disable if your reverse proxy serves assets from the container's filesystem. |
+| `PORT` | `3000` | Port the web server listens on. |
+| `SMTP_SERVER_PORT` | `2525` | Port the inbound reply email SMTP server listens on (used by the `mail` process). |
+
+## Variable reference table
+
+| Variable | Required | Sensitive |
+|---|---|---|
+| `SECRET_KEY_BASE` | Yes | Yes |
+| `DATABASE_URL` | Yes | Yes (contains password) |
+| `REDIS_URL` | Yes | Sometimes (if Redis is password-protected) |
+| `RAILS_FORCE_SSL` | No | No |
+| `RAILS_ENV` | No | No |
+| `RAILS_LOG_TO_STDOUT` | No | No |
+| `RAILS_SERVE_STATIC_FILES` | No | No |
+| `PORT` | No | No |
+| `SMTP_SERVER_PORT` | No | No |
+
+<Tip>
+  In production, inject sensitive variables (`SECRET_KEY_BASE`, `DATABASE_URL`, `REDIS_URL`) via a secrets manager or your container orchestration platform's secret store rather than hardcoding them in compose files or shell scripts.
+</Tip>
+
+## Passing variables to Docker
+
+Pass variables individually or from the shell environment:
+
+<Tabs>
+  <Tab title="Explicit values">
+    ```bash
+    docker run \
+      -e SECRET_KEY_BASE=your_secret_here \
+      -e DATABASE_URL=mysql2://user:pass@host/db?encoding=utf8 \
+      -e REDIS_URL=redis://redis:6379 \
+      foodcoops/foodsoft:latest
+    ```
+  </Tab>
+  <Tab title="From shell environment">
+    ```bash
+    export SECRET_KEY_BASE=your_secret_here
+    export DATABASE_URL=mysql2://user:pass@host/db?encoding=utf8
+    export REDIS_URL=redis://redis:6379
+
+    docker run \
+      -e SECRET_KEY_BASE \
+      -e DATABASE_URL \
+      -e REDIS_URL \
+      foodcoops/foodsoft:latest
+    ```
+  </Tab>
+  <Tab title="docker-compose">
+    ```yaml docker-compose.yml
+    services:
+      web:
+        image: foodcoops/foodsoft:latest
+        environment:
+          SECRET_KEY_BASE: ${SECRET_KEY_BASE}
+          DATABASE_URL: ${DATABASE_URL}
+          REDIS_URL: ${REDIS_URL}
+          RAILS_FORCE_SSL: "false"
+    ```
+  </Tab>
+</Tabs>

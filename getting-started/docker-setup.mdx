@@ -1,0 +1,155 @@
+---
+title: "Docker setup"
+description: "Run Foodsoft in Docker for development using docker-compose."
+---
+
+Docker lets you run Foodsoft and all its dependencies — MariaDB, Redis, and a mail server — without installing Ruby, MySQL, or any other tooling on your host machine.
+
+## Requirements
+
+- Docker >= 1.9.1
+- Docker Compose >= 1.4
+
+No Ruby, MySQL, or Redis installation required on the host.
+
+<Tabs>
+  <Tab title="Linux">
+    To run Docker without `sudo`, follow the [rootless mode docs](https://docs.docker.com/engine/install/linux-postinstall/#manage-docker-as-a-non-root-user).
+  </Tab>
+  <Tab title="Windows">
+    To avoid line-ending issues with shell scripts, configure Git before cloning:
+
+    ```bash
+    git config --local core.autocrlf input
+    ```
+
+    After setting this, do a clean checkout (delete everything except the `.git` directory).
+  </Tab>
+  <Tab title="macOS">
+    Install Docker Desktop from [docs.docker.com/installation](https://docs.docker.com/installation/).
+  </Tab>
+</Tabs>
+
+## Setup
+
+<Steps>
+  <Step title="Start the database container">
+    ```bash
+    docker-compose -f docker-compose-dev.yml up -d mariadb
+    ```
+  </Step>
+
+  <Step title="Install Ruby dependencies">
+    ```bash
+    docker-compose -f docker-compose-dev.yml run --rm foodsoft \
+      bundle install
+    ```
+
+    This may take several minutes the first time as Docker pulls images and installs gems.
+  </Step>
+
+  <Step title="Run the Foodsoft setup task">
+    ```bash
+    docker-compose -f docker-compose-dev.yml run --rm foodsoft \
+      bundle exec rake foodsoft:setup_development_docker
+    ```
+  </Step>
+
+  <Step title="(Optional) Load a seed database">
+    To start with a pre-populated database, drop and recreate the development database, then load the seed:
+
+    ```bash
+    docker-compose -f docker-compose-dev.yml run mariadb \
+      mariadb --host=mariadb --password=secret --execute="DROP DATABASE development; CREATE DATABASE development"
+
+    docker-compose -f docker-compose-dev.yml run --rm foodsoft \
+      bundle exec rake db:schema:load db:seed:small.en
+    ```
+  </Step>
+
+  <Step title="Set up a shell alias (recommended)">
+    Typing `-f docker-compose-dev.yml` on every command gets tedious. Add an alias to your shell:
+
+    ```bash
+    echo "alias docker-compose-dev='docker-compose -f docker-compose-dev.yml'" >> ~/.bashrc
+    source ~/.bashrc
+    ```
+
+    All remaining commands in this guide use the `docker-compose-dev` alias.
+  </Step>
+
+  <Step title="Start the application">
+    ```bash
+    docker-compose-dev up
+    ```
+
+    Open [http://localhost:3000](http://localhost:3000) in your browser and log in with `admin` / `secret`.
+
+    Stop containers with `Ctrl-C`.
+  </Step>
+</Steps>
+
+## Running commands inside containers
+
+### Rails and Rake commands
+
+Use `docker-compose-dev run --rm foodsoft bundle exec` as the prefix for any Rails or Rake command:
+
+```bash
+docker-compose-dev run --rm foodsoft bundle exec rake db:migrate
+```
+
+### Rails console
+
+```bash
+docker-compose-dev run --rm foodsoft bundle exec rails c
+```
+
+### Run tests
+
+Set up the test database first:
+
+```bash
+docker-compose-dev run --rm mariadb mariadb --host=mariadb --password=secret --execute="CREATE DATABASE test"
+
+docker-compose-dev run --rm foodsoft bundle exec rake db:schema:load \
+  RAILS_ENV=test \
+  DATABASE_URL=mysql2://root:secret@mariadb/test?encoding=utf8mb4
+```
+
+Then run the test suite:
+
+```bash
+docker-compose-dev run --rm foodsoft ./bin/test
+```
+
+### Debug a running container
+
+```bash
+docker exec -ti foodsoft_foodsoft_1 bash
+```
+
+## Accessing services
+
+| Service        | URL                                              |
+| -------------- | ------------------------------------------------ |
+| Foodsoft app   | [http://localhost:3000](http://localhost:3000)   |
+| Mail UI        | [http://localhost:1080](http://localhost:1080)   |
+| Database admin | [http://localhost:2080](http://localhost:2080)   |
+
+<Tip>
+  All outgoing emails in development are intercepted and shown in the mail UI at port 1080. No emails are delivered to real addresses.
+</Tip>
+
+## Updating gems
+
+When you modify `Gemfile`, reinstall the bundle and restart the affected containers:
+
+```bash
+docker-compose-dev run --rm foodsoft bundle install
+docker-compose-dev restart foodsoft foodsoft_worker
+```
+
+<Note>
+  The gem bundle is stored in a Docker volume, so it persists across container restarts. You only need to run `bundle install` when `Gemfile` changes.
+</Note>

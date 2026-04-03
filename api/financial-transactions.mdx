@@ -1,0 +1,185 @@
+---
+title: "Financial transactions"
+description: "API endpoints for reading account balance and financial transactions."
+---
+
+These endpoints give access to financial transaction history and account balance information.
+
+## List all transactions (admin)
+
+```bash
+GET /{foodcoop}/api/v1/financial_transactions
+```
+
+Returns all financial transactions across the foodcoop. Requires admin-level finance access.
+
+**Required scope:** `finance:read`
+
+```bash
+curl https://your-foodsoft.example.com/f/api/v1/financial_transactions \
+  -H "Authorization: Bearer YOUR_ACCESS_TOKEN"
+```
+
+**Query parameters:**
+
+<ParamField query="include_incomplete" type="boolean">
+  When `true`, includes transactions with a `null` amount (e.g. pending order charges). Defaults to `false`.
+</ParamField>
+
+**Response:**
+```json
+{
+  "financial_transactions": [
+    {
+      "id": 101,
+      "amount": "-12.50",
+      "note": "Order #5 charge",
+      "created_at": "2026-03-28T10:00:00Z",
+      "user_id": 3,
+      "financial_transaction_type_id": 1
+    }
+  ],
+  "meta": { "page": 1, "per_page": 25, "total_count": 42 }
+}
+```
+
+<ResponseField name="id" type="integer">Transaction ID.</ResponseField>
+<ResponseField name="amount" type="string">Transaction amount (negative = debit, positive = credit).</ResponseField>
+<ResponseField name="note" type="string">Description or note for the transaction.</ResponseField>
+<ResponseField name="created_at" type="string">ISO 8601 timestamp.</ResponseField>
+<ResponseField name="user_id" type="integer">ID of the user who created the transaction.</ResponseField>
+<ResponseField name="financial_transaction_type_id" type="integer">ID of the transaction type.</ResponseField>
+
+## Get a transaction
+
+```bash
+GET /{foodcoop}/api/v1/financial_transactions/:id
+```
+
+**Required scope:** `finance:read`
+
+## List my transactions
+
+```bash
+GET /{foodcoop}/api/v1/user/financial_transactions
+```
+
+Returns the current user's ordergroup's financial transactions.
+
+**Required scope:** `finance:user`
+
+```bash
+curl https://your-foodsoft.example.com/f/api/v1/user/financial_transactions \
+  -H "Authorization: Bearer YOUR_ACCESS_TOKEN"
+```
+
+## Get my transaction
+
+```bash
+GET /{foodcoop}/api/v1/user/financial_transactions/:id
+```
+
+**Required scope:** `finance:user`
+
+## Create a transaction (self-service)
+
+```bash
+POST /{foodcoop}/api/v1/user/financial_transactions
+```
+
+Create a financial transaction for the current user's ordergroup. Only available when `use_self_service` is enabled in the foodcoop configuration.
+
+**Required scope:** `finance:user`
+
+<ParamField body="financial_transaction.amount" type="number" required>
+  Transaction amount. Use positive values for credits and negative for debits.
+</ParamField>
+
+<ParamField body="financial_transaction.financial_transaction_type_id" type="integer" required>
+  ID of the transaction type. See [List transaction types](#list-transaction-types).
+</ParamField>
+
+<ParamField body="financial_transaction.note" type="string">
+  Optional description for the transaction.
+</ParamField>
+
+```bash
+curl -X POST https://your-foodsoft.example.com/f/api/v1/user/financial_transactions \
+  -H "Authorization: Bearer YOUR_ACCESS_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"financial_transaction": {"amount": 20.00, "financial_transaction_type_id": 1, "note": "Top up"}}'
+```
+
+<Warning>
+  Self-service transaction creation requires the `use_self_service` option to be enabled by your foodcoop admin. The request will fail with a 403 if it is disabled.
+</Warning>
+
+## Account balance overview
+
+```bash
+GET /{foodcoop}/api/v1/user/financial_overview
+```
+
+Returns a summary of the current user's ordergroup balance.
+
+**Required scope:** `finance:user`
+
+```bash
+curl https://your-foodsoft.example.com/f/api/v1/user/financial_overview \
+  -H "Authorization: Bearer YOUR_ACCESS_TOKEN"
+```
+
+**Response:**
+```json
+{
+  "balance": "47.80",
+  "ordergroup_id": 12
+}
+```
+
+<ResponseField name="balance" type="string">Current account balance of the ordergroup.</ResponseField>
+<ResponseField name="ordergroup_id" type="integer">ID of the current user's ordergroup.</ResponseField>
+
+## List transaction types
+
+```bash
+GET /{foodcoop}/api/v1/financial_transaction_types
+```
+
+**Required scope:** `finance:read` or `finance:user`
+
+```bash
+curl https://your-foodsoft.example.com/f/api/v1/financial_transaction_types \
+  -H "Authorization: Bearer YOUR_ACCESS_TOKEN"
+```
+
+**Response:**
+```json
+{
+  "financial_transaction_types": [
+    { "id": 1, "name": "Bank transfer", "financial_transaction_class_id": 1 }
+  ]
+}
+```
+
+## List transaction classes
+
+```bash
+GET /{foodcoop}/api/v1/financial_transaction_classes
+```
+
+**Required scope:** `finance:read` or `finance:user`
+
+```bash
+curl https://your-foodsoft.example.com/f/api/v1/financial_transaction_classes \
+  -H "Authorization: Bearer YOUR_ACCESS_TOKEN"
+```
+
+**Response:**
+```json
+{
+  "financial_transaction_classes": [
+    { "id": 1, "name": "Member payments" }
+  ]
+}
+```

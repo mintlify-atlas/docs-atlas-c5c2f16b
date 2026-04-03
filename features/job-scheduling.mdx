@@ -1,0 +1,173 @@
+---
+title: "Job scheduling"
+description: "Assigning tasks and tracking member participation with apple points."
+keywords: ["tasks", "jobs", "apple points", "workgroup", "assignments", "periodic tasks", "scheduling"]
+---
+
+Every food cooperative runs on member participation. Foodsoft's job scheduling system lets you create tasks, assign them to members, and track whether work is being shared fairly. The **apple points** system ties task contributions to ordering privileges, encouraging active participation.
+
+---
+
+## Tasks
+
+A task represents a unit of work that needs to be done — packing orders, staffing the shop, running a delivery, updating the catalog, etc.
+
+### Task fields
+
+| Field | Description |
+|---|---|
+| **Name** | Display name, minimum 3 characters (required) |
+| **Description** | Short explanation, up to 250 characters |
+| **Required users** | How many members need to accept the task (required, must be ≥ 1) |
+| **Duration** | How many hours the task takes (required, must be ≥ 1) |
+| **Due date** | When the task must be completed |
+| **Workgroup** | The group responsible for this task (optional) |
+| **Done** | Whether the task has been completed |
+
+### Task states
+
+A task is either open (not done) or closed (done). Tasks are never deleted — they move to the archive once marked as done, preserving the participation record used by apple points.
+
+---
+
+## Assigning members to tasks
+
+<Steps>
+  <Step title="Create a task">
+    Go to **Tasks → New task**. Fill in the name, required number of members, duration in hours, and optional due date and workgroup. Click **Save**.
+  </Step>
+  <Step title="Assign members">
+    In the task detail view, use the member search to add users to the task. Members you assign receive an unaccepted assignment — they need to confirm.
+
+    <Note>
+      If you assign yourself to a task, your assignment is automatically accepted.
+    </Note>
+  </Step>
+  <Step title="Members accept or reject">
+    Assigned members see pending tasks on their dashboard and can click **Accept** or **Reject**. Only accepted assignments count toward the required number.
+  </Step>
+  <Step title="Mark as done">
+    Once the work is completed, any member with access can click **Set done**. This moves the task to the archive and updates all participants' apple point statistics.
+  </Step>
+</Steps>
+
+<Tip>
+  The task dashboard shows how many slots are still open for each task. Members can also self-assign to tasks that need more people.
+</Tip>
+
+---
+
+## Member task views
+
+Foodsoft provides several task views to help members stay on top of their commitments:
+
+<Tabs>
+  <Tab title="My tasks">
+    Shows tasks assigned to you that are not yet done. Tasks are split into those you have accepted and those still awaiting your response.
+  </Tab>
+  <Tab title="Workgroup tasks">
+    Shows all open tasks for workgroups you belong to, including ones that still need more members.
+  </Tab>
+  <Tab title="All tasks">
+    A complete list of open tasks across the cooperative, filtered by workgroup if desired.
+  </Tab>
+  <Tab title="Archive">
+    Completed tasks. Useful for reviewing who did what and when.
+  </Tab>
+</Tabs>
+
+---
+
+## Periodic tasks
+
+Recurring jobs — like a weekly packing session — can be created as **periodic tasks** using a **periodic task group**. Foodsoft generates individual task instances ahead of time based on the schedule.
+
+### How periodic tasks work
+
+When a periodic task group is configured, Foodsoft creates upcoming task instances automatically. The number of days ahead tasks are created is controlled by:
+
+```yaml
+# app_config.yml
+tasks_upfront_days: 49   # how many days ahead periodic tasks are created
+tasks_period_days: 7     # how many days between recurring tasks
+```
+
+<Info>
+  When you edit a periodic task instance (e.g. to change the description or time), it is automatically detached from its periodic group and treated as a standalone task. Subsequent instances from the group are not affected.
+</Info>
+
+### Limiting suggestions
+
+The task list avoids overwhelming members with too many instances of the same periodic task. By default, at most 2 upcoming instances of a given periodic group are shown to any one user in the "tasks needing members" list.
+
+---
+
+## Apple points
+
+Apple points measure how much work an ordergroup contributes relative to how much it spends. The system encourages groups to participate in cooperative tasks proportionally to their purchasing activity.
+
+### How apples are calculated
+
+Foodsoft looks back over the past **6 months** (the apple period) for each ordergroup:
+
+1. **Jobs** — the total hours worked by all members of the group, summed across accepted and completed task assignments.
+2. **Orders sum** — the total amount the group spent on finished orders during the same period.
+
+The ratio `jobs / orders_sum` gives the group's contribution rate. This is compared to the cooperative-wide average:
+
+```
+apples = (group's jobs/euro ratio ÷ cooperative average jobs/euro ratio) × 100
+```
+
+A score of 100 means the group contributes exactly at the cooperative average. Above 100 is above average; below 100 is below average.
+
+<Note>
+  Groups are only evaluated once they have placed more than 5 orders total **and** more than 2 orders within the apple period. New groups are not penalised.
+</Note>
+
+### Restricting ordering by apple points
+
+To require a minimum apple score before a group can place orders, set the following in `app_config.yml`:
+
+```yaml
+use_apple_points: true   # enable the apple points system
+stop_ordering_under: 75  # minimum score required to order
+```
+
+With this configuration, ordergroups scoring below 75 apples cannot start a new group order. An admin can exempt a specific ordergroup by enabling **Ignore apple restriction** on that group's settings page.
+
+To disable apple points entirely, comment out (or remove) both `use_apple_points` and `stop_ordering_under`.
+
+### Viewing apple points
+
+Members can see their group's apple score on the **My ordergroup** page. Admins can see scores for all groups in the ordergroup list and can sort by score to identify groups that may need encouragement.
+
+<Tip>
+  Link to your cooperative's documentation on the apples system using the `applepear_url` config option — Foodsoft will show a help link next to the apple score.
+</Tip>
+
+---
+
+## Workgroups and task scoping
+
+Tasks can be scoped to a workgroup. When a task has a workgroup assigned:
+
+- Only members of that workgroup see it in their "tasks needing members" list.
+- The task still appears in the general task archive once complete.
+
+This keeps the task list relevant: warehouse tasks go to warehouse members, finance tasks to finance members, and so on.
+
+Tasks without a workgroup are visible to all members and can be taken on by anyone.
+
+---
+
+## Upcoming tasks notification
+
+Foodsoft can email members a reminder about upcoming accepted tasks. This is controlled per user under **My profile → Notification settings → Notify me about upcoming tasks**. The lookahead window is configured by:
+
+```yaml
+# app_config.yml
+tasks_period_days: 7   # used as the default lookahead for "next assigned tasks"
+```
+
+Members who have notifications enabled receive an email when a task they accepted is due within this window.

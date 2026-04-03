@@ -1,0 +1,98 @@
+{
+  "projectType": "saas",
+  "projectName": "Foodsoft",
+  "projectDescription": "Web-based software to manage a non-profit food cooperative, covering product catalog, ordering, accounting, and job scheduling.",
+  "theme": "almond",
+  "primaryColor": "#4a7c59",
+  "lightColor": "#e8f5ee",
+  "darkColor": "#2d5240",
+  "navigation": {
+    "tabs": [
+      {
+        "tab": "Documentation",
+        "groups": [
+          {
+            "group": "Get Started",
+            "pages": [
+              "introduction",
+              "getting-started/installation",
+              "getting-started/docker-setup",
+              "getting-started/configuration"
+            ]
+          },
+          {
+            "group": "Core Features",
+            "pages": [
+              "features/ordering",
+              "features/product-catalog",
+              "features/finance",
+              "features/members-and-groups",
+              "features/job-scheduling"
+            ]
+          },
+          {
+            "group": "Administration",
+            "pages": [
+              "administration/overview",
+              "administration/multi-coop",
+              "administration/plugins"
+            ]
+          },
+          {
+            "group": "Deployment",
+            "pages": [
+              "deployment/production",
+              "deployment/environment-variables",
+              "deployment/upgrades"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "API Reference",
+        "groups": [
+          {
+            "group": "Overview",
+            "pages": [
+              "api/introduction",
+              "api/authentication"
+            ]
+          },
+          {
+            "group": "Endpoints",
+            "pages": [
+              "api/orders",
+              "api/financial-transactions",
+              "api/article-categories",
+              "api/user"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "keyFeatures": [
+    "Product catalog management with supplier integration and shared article lists",
+    "Group-based ordering system with tolerance and balance tracking",
+    "Financial accounting with bank transaction import and invoice management",
+    "Job/task scheduling with apple point system for member participation",
+    "Multi-food-coop support from a single installation",
+    "OAuth2 REST API for external integrations",
+    "Plugin system for extending functionality (wiki, messages, payments, polls, etc.)",
+    "PDF document generation for orders and pickups"
+  ],
+  "publicApiSurface": [
+    "GET /api/v1/orders — list open orders",
+    "GET /api/v1/order_articles — list order articles",
+    "GET/POST /api/v1/user/group_order_articles — manage ordergroup's order",
+    "GET /api/v1/financial_transactions — list financial transactions",
+    "POST /api/v1/user/financial_transactions — create financial transaction",
+    "GET /api/v1/financial_transaction_types — list transaction types",
+    "GET /api/v1/financial_transaction_classes — list transaction classes",
+    "GET /api/v1/article_categories — list article categories",
+    "GET /api/v1/user — current user info",
+    "GET /api/v1/user/financial_overview — ordergroup balance overview",
+    "GET /api/v1/config — foodcoop configuration",
+    "GET /api/v1/navigation — navigation structure"
+  ]
+}

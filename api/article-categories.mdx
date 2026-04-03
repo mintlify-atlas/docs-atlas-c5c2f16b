@@ -1,0 +1,63 @@
+---
+title: "Article categories"
+description: "API endpoints for listing article categories."
+---
+
+Article categories are used to organize products in the Foodsoft catalog. These endpoints let you retrieve the available categories.
+
+**Required scope:** `orders:read` or `orders:write`
+
+## List article categories
+
+```bash
+GET /{foodcoop}/api/v1/article_categories
+```
+
+Returns all article categories defined in the foodcoop.
+
+```bash
+curl https://your-foodsoft.example.com/f/api/v1/article_categories \
+  -H "Authorization: Bearer YOUR_ACCESS_TOKEN"
+```
+
+**Response:**
+```json
+{
+  "article_categories": [
+    { "id": 1, "name": "Vegetables" },
+    { "id": 2, "name": "Dairy" },
+    { "id": 3, "name": "Dry goods" }
+  ],
+  "meta": { "page": 1, "per_page": 25, "total_count": 3 }
+}
+```
+
+<ResponseField name="id" type="integer">Unique category ID.</ResponseField>
+<ResponseField name="name" type="string">Category name as displayed in the product catalog.</ResponseField>
+
+## Get an article category
+
+```bash
+GET /{foodcoop}/api/v1/article_categories/:id
+```
+
+Returns a single article category by ID.
+
+```bash
+curl https://your-foodsoft.example.com/f/api/v1/article_categories/1 \
+  -H "Authorization: Bearer YOUR_ACCESS_TOKEN"
+```
+
+**Response:**
+```json
+{
+  "article_category": {
+    "id": 1,
+    "name": "Vegetables"
+  }
+}
+```
+
+<Note>
+  Article categories are managed by admins in the **Articles → Categories** section of Foodsoft. You can use these IDs when filtering articles or understanding your product catalog structure.
+</Note>

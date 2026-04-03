@@ -1,0 +1,193 @@
+---
+title: "Installation"
+description: "Set up Foodsoft locally for development using Ruby on Rails."
+---
+
+Foodsoft is a Ruby on Rails application. This guide walks you through setting it up on your local machine for development. If you prefer containers, see [Docker setup](/getting-started/docker-setup) instead.
+
+## System requirements
+
+<CardGroup cols={2}>
+  <Card title="Ruby 3.4.6" icon="gem">
+    Managed via [rbenv](https://github.com/rbenv/rbenv). The exact version is pinned in `.ruby-version`.
+  </Card>
+  <Card title="Bundler" icon="package">
+    Installed via `rbenv exec gem install bundler` after rbenv is set up.
+  </Card>
+  <Card title="Database" icon="database">
+    MySQL or SQLite. SQLite requires no extra setup and is recommended for development.
+  </Card>
+  <Card title="Redis (optional)" icon="server">
+    Required only if you want background job processing via Resque instead of inline execution.
+  </Card>
+</CardGroup>
+
+## Installation
+
+<Steps>
+  <Step title="Clone the repository">
+    ```bash
+    git clone https://github.com/foodcoops/foodsoft.git
+    ```
+
+    This checks out the bleeding-edge development branch. To use the latest stable release instead:
+
+    ```bash
+    git checkout $(git tag -l | grep ^v | sort -rn | head -n1)
+    ```
+
+    <Note>
+      On Windows, shell scripts may have line-ending issues due to Git's `auto-crlf` setting. Run the following before cloning:
+
+      ```bash
+      git config --local core.autocrlf input
+      ```
+    </Note>
+  </Step>
+
+  <Step title="Install system dependencies">
+    <Tabs>
+      <Tab title="Debian / Ubuntu">
+        ```bash
+        sudo apt install default-libmysqlclient-dev libmagic-dev libxml2-dev libxslt-dev
+        sudo apt install libv8-dev default-libmysqlclient-dev libxml2-dev libxslt1-dev libffi-dev libreadline-dev libmagic-dev
+        ```
+      </Tab>
+      <Tab title="CentOS / RHEL">
+        ```bash
+        sudo yum install v8 community-mysql-devel libxml2-devel libxslt-devel libffi-devel readline-devel file-devel
+        ```
+      </Tab>
+    </Tabs>
+  </Step>
+
+  <Step title="Install rbenv and Ruby 3.4.6">
+    <Tabs>
+      <Tab title="Debian / Ubuntu">
+        ```bash
+        sudo apt install rbenv
+        ```
+      </Tab>
+      <Tab title="Other distributions">
+        Follow the [rbenv installation docs](https://github.com/rbenv/rbenv).
+      </Tab>
+    </Tabs>
+
+    Add rbenv to your shell:
+
+    ```bash
+    echo 'eval "$(rbenv init -)"' >> ~/.bashrc
+    source ~/.bashrc
+    ```
+
+    Install the `ruby-build` plugin, then install the required Ruby version:
+
+    ```bash
+    mkdir -p "$(rbenv root)"/plugins
+    git clone https://github.com/rbenv/ruby-build.git "$(rbenv root)"/plugins/ruby-build
+    rbenv install "$(cat .ruby-version)"
+    ```
+
+    Install Bundler:
+
+    ```bash
+    rbenv exec gem install bundler
+    ```
+  </Step>
+
+  <Step title="Install Ruby dependencies">
+    From the Foodsoft directory:
+
+    ```bash
+    rbenv exec bundle install
+    ```
+  </Step>
+
+  <Step title="Run the setup wizard">
+    ```bash
+    rbenv exec rails foodsoft:setup_development
+    ```
+
+    This wizard interactively configures your database and environment.
+
+    <Warning>
+      After you select a database type, Rails creates `config/database.yml`. Open this file and add valid `username` and `password` values for both the **development** and **test** database entries before continuing in the wizard.
+    </Warning>
+  </Step>
+
+  <Step title="Start the server">
+    ```bash
+    rbenv exec rails s
+    ```
+
+    Open [http://localhost:3000](http://localhost:3000) in your browser.
+  </Step>
+
+  <Step title="Log in">
+    Use the default credentials to log in:
+
+    | Field    | Value    |
+    | -------- | -------- |
+    | Username | `admin`  |
+    | Password | `secret` |
+
+    <Warning>
+      Change the admin password immediately after your first login.
+    </Warning>
+  </Step>
+</Steps>
+
+## Optional: mailcatcher
+
+During development, Foodsoft sends emails via SMTP. Mailcatcher intercepts them and displays them in a browser UI so you never accidentally send mail to real addresses.
+
+```bash
+rbenv exec gem install mailcatcher
+mailcatcher
+```
+
+Mailcatcher starts an SMTP server on port 1025. View intercepted emails at [http://localhost:1080](http://localhost:1080).
+
+## Optional: background jobs with Redis
+
+By default, background jobs run inline (blocking the web request). To process them asynchronously with Resque:
+
+1. Install Redis (Debian/Ubuntu: `sudo apt install redis-server`).
+2. In `config/environments/development.rb`, comment out the line:
+   ```ruby
+   # Resque.inline = true
+   ```
+3. Start a Resque worker:
+   ```bash
+   rbenv exec rails resque:work QUEUE=*
+   ```
+
+To monitor the queue and failed jobs, run `resque-web`.
+
+## Manual configuration (advanced)
+
+If you need full control over configuration without the setup wizard, you can copy and edit the sample files directly:
+
+<CodeGroup>
+
+```bash database.yml
+cp config/database.yml.SQLite_SAMPLE config/database.yml
+```
+
+```bash development.rb
+cp config/environments/development.rb.SAMPLE config/environments/development.rb
+```
+
+```bash app_config.yml
+cp config/app_config.yml.SAMPLE config/app_config.yml
+```
+
+</CodeGroup>
+
+Then create and seed the database:
+
+```bash
+rbenv exec rails db:setup
+```
+
+See [Configuration](/getting-started/configuration) for a full reference on `app_config.yml` settings.

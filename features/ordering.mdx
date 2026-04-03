@@ -1,0 +1,149 @@
+---
+title: "Ordering"
+description: "How group-based ordering works in Foodsoft."
+keywords: ["ordering", "group order", "ordergroup", "tolerance", "pickup", "food cooperative"]
+---
+
+Foodsoft organizes purchasing through a group-based ordering system. Members belong to an **ordergroup** — a small household or buying group — and place orders collectively against supplier catalogs. When enough groups have ordered, the cooperative submits a combined purchase to the supplier.
+
+## How an order works
+
+Each order is tied to a single supplier (or the internal stockroom). An admin creates the order, selects which articles to include, and sets the time window during which groups can order. Once the window closes, the order is finished and eventually settled, deducting costs from each group's account.
+
+### Order lifecycle
+
+An order moves through four states in a fixed sequence:
+
+```
+open → finished → (received) → closed
+```
+
+<AccordionGroup>
+  <Accordion title="Open">
+    Groups can place and update their orders. The order displays live totals so members can see how many units are already requested across all groups.
+  </Accordion>
+  <Accordion title="Finished">
+    The ordering window has ended. No further changes are accepted. Article quantities are locked, and each group order's price is calculated. A notification is sent to members. The cooperative may then send the combined order to the supplier.
+  </Accordion>
+  <Accordion title="Received (optional)">
+    Goods have arrived. Admins can record how many units were actually delivered per article before finalising the accounts.
+  </Accordion>
+  <Accordion title="Closed">
+    The order is settled. Each ordergroup's account balance is reduced by its share of the total cost. The order is archived and read-only.
+  </Accordion>
+</AccordionGroup>
+
+<Note>
+  Once an order moves to "finished" it cannot be reopened. Plan your ordering window carefully.
+</Note>
+
+---
+
+## Placing an order as a member
+
+<Steps>
+  <Step title="Find an open order">
+    Navigate to **Orders** in the main navigation. Open orders are listed with their supplier, end date, and any notes from the admin.
+  </Step>
+  <Step title="Choose quantities">
+    Click an order to open the ordering form. Articles are grouped by category. For each article you can set:
+
+    - **Quantity** — the number of group-order units you want to guarantee.
+    - **Tolerance** — extra units you are willing to take if needed to complete a supplier box.
+
+    The running total and your current account balance are shown as you adjust quantities.
+  </Step>
+  <Step title="Check your balance">
+    Foodsoft estimates the maximum you could be charged (quantity + tolerance at full price) and compares it against your available funds. Available funds are your account balance minus the reserved amounts from all your open and finished but unsettled group orders.
+
+    <Warning>
+      If your available funds would fall below zero you will see a warning. Depending on your cooperative's configuration a minimum balance may be enforced.
+    </Warning>
+  </Step>
+  <Step title="Save">
+    Click **Save order** to record your selection. You can return and update your order any time while the order is still open.
+  </Step>
+</Steps>
+
+---
+
+## Quantity and tolerance explained
+
+Many suppliers sell in fixed box sizes. Foodsoft tracks two numbers per article per group:
+
+| Field | Meaning |
+|---|---|
+| **Quantity** | Units your group definitely wants |
+| **Tolerance** | Extra units you accept to help fill incomplete boxes |
+
+When the order closes, Foodsoft calculates how many full supplier units (boxes) are needed across all groups and distributes any tolerance units automatically to top up short boxes. Your group is only charged for the units you actually receive.
+
+<Tip>
+  Use tolerance generously for articles you regularly buy — it helps the cooperative avoid wasting a partial box and reduces the chance of an article dropping out of the order.
+</Tip>
+
+---
+
+## Automatic order end actions
+
+Admins can configure what happens when an order's end time is reached:
+
+<Tabs>
+  <Tab title="No action">
+    The order stays open until an admin manually closes it.
+  </Tab>
+  <Tab title="Auto close">
+    Foodsoft automatically moves the order to "finished" at the end time.
+  </Tab>
+  <Tab title="Auto close and send">
+    The order is finished and the result is emailed (or uploaded via FTP) to the supplier automatically.
+  </Tab>
+  <Tab title="Auto close and send (min quantity)">
+    Same as above, but the order is only sent to the supplier if the total meets the supplier's minimum order quantity.
+  </Tab>
+</Tabs>
+
+---
+
+## Admin: creating and managing orders
+
+<Steps>
+  <Step title="Create a new order">
+    Go to **Orders → New order**. Select a supplier and choose which articles to include. You must include at least one article.
+  </Step>
+  <Step title="Set dates">
+    - **Starts** — when the order becomes visible to members (required).
+    - **Boxfill** — after this time, members can only change tolerance, not quantity (optional, requires `use_boxfill` in config).
+    - **Ends** — the ordering window closes at this time (optional; leave blank to close manually).
+
+    If your cooperative has configured `order_schedule`, Foodsoft suggests end dates automatically.
+  </Step>
+  <Step title="Choose an end action">
+    Pick what should happen when the end time is reached (see table above).
+  </Step>
+  <Step title="Finish and send">
+    Once the ordering window has closed, use **Finish order** to lock in quantities. You can then use **Send to supplier** to transmit the order by email or FTP.
+  </Step>
+  <Step title="Receive (optional)">
+    When goods arrive, use the **Receive** screen to record actual units delivered per article. This adjusts the final amounts before settlement.
+  </Step>
+  <Step title="Balance and close">
+    Go to **Finance → Balancing** and close the order. Foodsoft charges each group's account and marks the order as closed.
+  </Step>
+</Steps>
+
+---
+
+## Pickup and delivery
+
+After goods arrive at the cooperative, members collect their share. Foodsoft generates pickup lists (downloadable as PDF) showing which articles each group ordered and in what quantity. Navigate to **Pickups** to view or print the current pickup documents.
+
+<Info>
+  Pickup lists are generated per order and can be sorted by group or by article, depending on your cooperative's workflow.
+</Info>
+
+---
+
+## Stock orders
+
+If your cooperative maintains an internal stockroom, stock articles can be ordered through a special stock order (no supplier is attached). When a stock order closes, article quantities in the stockroom are automatically reduced by the amounts ordered.

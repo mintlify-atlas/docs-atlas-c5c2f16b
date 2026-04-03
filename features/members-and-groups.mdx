@@ -1,0 +1,180 @@
+---
+title: "Members and groups"
+description: "Managing members, ordergroups, and workgroups."
+keywords: ["members", "users", "ordergroup", "workgroup", "roles", "admin", "invitation", "nick"]
+---
+
+Foodsoft organises people into two kinds of groups: **ordergroups** for purchasing together and **workgroups** for carrying out cooperative tasks. Every person has a user account, and their memberships in these groups determine what they can see and do.
+
+---
+
+## User accounts
+
+A user account holds a member's personal information and login credentials.
+
+### User fields
+
+| Field | Notes |
+|---|---|
+| **First name** | Required, 2–50 characters |
+| **Last name** | Optional |
+| **Email** | Required, must be unique across all accounts |
+| **Nick** | Required only when `use_nick` is enabled (see below) |
+| **Phone** | Optional, shown to group members |
+| **IBAN** | Optional, validated format; requires `use_iban` in config |
+| **Password** | 5–50 characters; stored as a salted SHA-1 hash |
+| **Language** | Per-user locale override, defaults to `default_locale` config |
+
+### Nicknames
+
+When `use_nick: true` is set in `app_config.yml`, each user must have a unique nickname (2–25 characters). Foodsoft displays the nickname instead of the full name to other members. Admins and members of a user's own groups can still see full names.
+
+```yaml
+# app_config.yml
+use_nick: true
+```
+
+<Note>
+  Nicknames are sorted and searched alphanumerically. Full names are sorted by first name then last name when nicknames are disabled.
+</Note>
+
+### Roles
+
+Roles grant access to specific areas of Foodsoft. They are assigned by adding a user to a workgroup that has the corresponding role flag set.
+
+<AccordionGroup>
+  <Accordion title="admin">
+    Full access to all settings, user management, and configuration. Admins can see all groups, manage roles, and access the admin panel.
+  </Accordion>
+  <Accordion title="finance">
+    Access to the Finance section: transactions, balancing, invoices, and bank accounts.
+  </Accordion>
+  <Accordion title="invoices">
+    Access to invoice management only (subset of finance).
+  </Accordion>
+  <Accordion title="article_meta">
+    Can create and edit articles and suppliers.
+  </Accordion>
+  <Accordion title="suppliers">
+    Can manage supplier records.
+  </Accordion>
+  <Accordion title="pickups">
+    Can view and manage pickup documents.
+  </Accordion>
+  <Accordion title="orders">
+    Can create, edit, finish, and send orders.
+  </Accordion>
+</AccordionGroup>
+
+<Info>
+  Individual roles can be granted to all logged-in users by default using config options like `default_role_finance: true` in `app_config.yml`. This removes the need for explicit role workgroup membership.
+</Info>
+
+---
+
+## Ordergroups
+
+An ordergroup is the unit that places and pays for orders. It typically represents a household or a small group of people who share a food budget.
+
+### Key properties
+
+- An ordergroup has its own **account balance** used to pay for orders.
+- Each user can be a member of **at most one** ordergroup.
+- The ordergroup name must be unique and 4–30 characters.
+- An ordergroup has a contact person and phone number.
+
+### Creating an ordergroup
+
+<Tabs>
+  <Tab title="Admin">
+    Go to **Admin → Ordergroups → New ordergroup**. Enter a name and add members by searching for existing users.
+  </Tab>
+  <Tab title="During user creation">
+    When creating a user account, check **Create ordergroup** to automatically create a new ordergroup with the same name and add the user to it.
+  </Tab>
+</Tabs>
+
+### Managing ordergroup members
+
+<Steps>
+  <Step title="Open the ordergroup">
+    Go to **Admin → Ordergroups**, find the group, and click **Memberships**.
+  </Step>
+  <Step title="Add members">
+    Search for users and add them. A user can only be in one ordergroup at a time — Foodsoft will warn you if a user is already in another ordergroup.
+  </Step>
+  <Step title="Remove members">
+    Remove a member from the ordergroup memberships view. The user account remains active and can be added to a different ordergroup.
+  </Step>
+</Steps>
+
+<Warning>
+  Deleting an ordergroup removes its account balance history. It is usually better to archive or empty the group rather than delete it.
+</Warning>
+
+### Apple points and ordering restrictions
+
+Foodsoft tracks each ordergroup's **apple points** — a measure of work contribution relative to the amount spent. See [Job scheduling](/features/job-scheduling) for details on how apples are calculated.
+
+If `stop_ordering_under` is configured, ordergroups with too few apples are blocked from placing new orders. An admin can override this restriction per ordergroup by enabling **Ignore apple restriction**.
+
+---
+
+## Workgroups
+
+A workgroup is any group of members organised around a specific function — finances, orders, communications, warehouse, etc. Workgroups have two purposes:
+
+1. **Role assignment** — a workgroup can have one or more roles (finance, orders, admin, etc.). All members of that workgroup inherit those roles.
+2. **Task assignment** — tasks can be scoped to a workgroup, so only members of that workgroup are prompted to take them on.
+
+### Creating a workgroup
+
+<Steps>
+  <Step title="Go to admin">
+    Navigate to **Admin → Workgroups → New workgroup**.
+  </Step>
+  <Step title="Name and roles">
+    Give the workgroup a name and select the roles it should grant (finance, orders, admin, etc.).
+  </Step>
+  <Step title="Add members">
+    Add users to the workgroup. Changes to roles take effect immediately at the member's next page load.
+  </Step>
+</Steps>
+
+### Editing a workgroup
+
+Workgroup settings (name, roles, description) can be updated by any member who has the admin role. The members list is managed separately under **Memberships**.
+
+---
+
+## Inviting new members
+
+<Steps>
+  <Step title="Generate an invite">
+    Go to **Invites → New invite**. Foodsoft generates a unique invitation link valid for 2 days.
+  </Step>
+  <Step title="Share the link">
+    Send the link to the prospective member by email or another channel. The link allows them to set a password and complete their profile without needing an admin to create the account first.
+  </Step>
+  <Step title="Assign to a group">
+    After the member accepts the invitation and logs in, an admin adds them to the appropriate ordergroup and any relevant workgroups.
+  </Step>
+</Steps>
+
+<Tip>
+  Enable the welcome email option when creating a user account manually — Foodsoft sends a password reset link so the member can set their own password without you needing to share a temporary one.
+</Tip>
+
+---
+
+## Member list visibility
+
+By default, members can see a list of all other members. If `disable_members_overview: true` is set in your configuration, the member list is restricted to admins only.
+
+Profile data (phone number, email, full name) can be made public or private per member. The config option `profile_data_public_by_default` sets whether this information is visible to other members by default.
+
+---
+
+## Member self-service
+
+Members can update their own profile (name, phone, language, notification preferences) from **My profile** in the navigation. They can also leave their ordergroup from **My ordergroup → Cancel membership**, subject to cooperative policy.

@@ -1,0 +1,158 @@
+---
+title: "Finance"
+description: "Member balances, invoices, bank transactions, and accounting."
+keywords: ["finance", "balance", "financial transaction", "invoice", "bank account", "accounting", "balancing"]
+---
+
+Foodsoft tracks money flowing in and out of the cooperative through a set of connected concepts: ordergroup account balances, financial transactions, invoices from suppliers, and bank account imports. The finance section brings all of these together.
+
+---
+
+## Ordergroup account balances
+
+Each ordergroup has an **account balance** — a running total of all deposits made minus all order costs charged. Members top up their balance in advance, and when an order closes the group's share is automatically deducted.
+
+You can view your group's balance and transaction history from **My ordergroup** in the navigation. Admins can view and manage balances for all groups under **Finance → Ordergroups**.
+
+### Available funds
+
+When you place an order, Foodsoft reserves the estimated maximum cost (quantity + tolerance at full price) from your balance. Available funds are calculated as:
+
+```
+available funds = account_balance
+                - sum of all open order values
+                - sum of all finished-but-not-yet-closed order values
+```
+
+This prevents your group from over-committing before orders are settled.
+
+---
+
+## Financial transactions
+
+A financial transaction is any debit or credit on an ordergroup's account. Common transaction types include:
+
+- **Order charge** — automatically created when an order is closed (negative amount).
+- **Member deposit** — manually entered by a finance admin to record a cash or bank transfer (positive amount).
+- **Adjustment** — any manual correction entered by an admin.
+
+### Transaction types and classes
+
+Transactions are categorised into **transaction types**, which belong to **transaction classes**. Admins configure these under **Admin → Finances**. Classes can be marked to be excluded from the account balance calculation (e.g. for tracking purposes only).
+
+### Adding a transaction manually
+
+<Steps>
+  <Step title="Find the ordergroup">
+    Go to **Finance → Ordergroups** and click the group you want to adjust.
+  </Step>
+  <Step title="New transaction">
+    Click **Add transaction**. Enter the amount (positive to credit, negative to debit), select a transaction type, and write a note explaining the reason. The note is required.
+  </Step>
+  <Step title="Save">
+    The transaction is saved and the group's balance is updated immediately.
+  </Step>
+</Steps>
+
+### Bulk transactions
+
+To apply the same transaction to multiple groups at once, go to **Finance → Transactions → New collection**. This is useful for periodic membership fees or cooperative-wide adjustments.
+
+### Reverting a transaction
+
+Any transaction can be reverted by an admin. Reverting creates a mirror transaction with the opposite sign. Both the original and its reversal are hidden from the default view — only the net effect is shown.
+
+---
+
+## Balancing orders
+
+After an order is finished, you settle it through the balancing screen. This is where costs are confirmed and group accounts are charged.
+
+<Steps>
+  <Step title="Open balancing">
+    Go to **Finance → Balancing**. Finished orders that have not yet been closed are listed here.
+  </Step>
+  <Step title="Review the summary">
+    The summary shows the total charged to groups versus the supplier invoice amount. The difference is the cooperative's margin (markup minus waste).
+  </Step>
+  <Step title="Add transport costs (optional)">
+    If the supplier charges for delivery, you can distribute transport costs across groups. Choose to split evenly per group, proportionally by order value, or proportionally by number of articles.
+  </Step>
+  <Step title="Close the order">
+    Click **Close order**. Foodsoft deducts each group's share from their account balance. Groups with a balance that goes negative receive an automatic notification.
+
+    <Note>
+      If `charge_members_manually` is enabled in your config, closing an order does **not** automatically charge group accounts. You must record charges manually using bulk transactions.
+    </Note>
+  </Step>
+</Steps>
+
+---
+
+## Invoices
+
+Foodsoft can track invoices from suppliers alongside orders.
+
+<Steps>
+  <Step title="Create an invoice">
+    Go to **Finance → Invoices → New invoice**. Select the supplier, enter the invoice number, amounts (net, gross, tax, deposit), and the invoice date. You can attach a scanned PDF.
+  </Step>
+  <Step title="Link to an order">
+    Assign the invoice to a specific order. This lets Foodsoft calculate the cooperative's surplus or deficit: the difference between what members paid (including markup) and what the supplier actually charged.
+  </Step>
+  <Step title="Mark as paid">
+    Once you have paid the supplier, mark the invoice as paid and enter the payment date.
+  </Step>
+</Steps>
+
+Navigate to **Finance → Invoices → Unpaid** to see outstanding invoices.
+
+---
+
+## Bank accounts and transaction import
+
+Foodsoft can import bank statement data to help reconcile supplier payments and member deposits.
+
+<Steps>
+  <Step title="Set up a bank account">
+    Go to **Admin → Bank accounts → New**. Enter the account name and IBAN. Optionally configure a bank gateway for automated imports.
+  </Step>
+  <Step title="Import transactions">
+    On the bank account page, click **Import** and upload your bank statement file. Foodsoft parses the transactions and stores them.
+  </Step>
+  <Step title="Assign transactions">
+    Unlinked bank transactions appear under **Finance → Bank accounts → Assign unlinked transactions**. Match each bank transaction to the corresponding member deposit or invoice payment.
+  </Step>
+</Steps>
+
+---
+
+## Financial links
+
+When `use_financial_links` is enabled in your configuration, you can group related records — a bank transaction, an invoice, and a member deposit — into a single **financial link**. This supports double-entry reconciliation.
+
+<Info>
+  Financial links also enable foodcoop-level transactions: entries that are not assigned to any ordergroup but serve as balancing entries for the cooperative's own books.
+</Info>
+
+Navigate to **Finance → Links** to create or view financial links. The **Incomplete** view shows links that are missing a matching bank transaction or invoice.
+
+---
+
+## Self-service balancing
+
+When `use_self_service` is enabled, members can perform certain balancing actions themselves — for example, confirming their share of a pickup without waiting for an admin.
+
+---
+
+## Finance roles
+
+Access to finance features is controlled by roles:
+
+| Role | Access |
+|---|---|
+| `finance` | Full access to transactions, balancing, and invoices |
+| `invoices` | Invoice management only |
+| `orders` | Order creation and finishing, but not account transactions |
+
+Admins can assign roles through workgroups (see [Members and groups](/features/members-and-groups)).

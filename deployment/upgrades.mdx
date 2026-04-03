@@ -1,0 +1,162 @@
+---
+title: "Upgrading Foodsoft"
+description: "How to upgrade Foodsoft to a newer version."
+---
+
+Upgrading Foodsoft involves pulling the new Docker image, running database migrations, and restarting all processes. Most upgrades are straightforward, but some releases include database schema changes that require a migration step.
+
+The current release is **4.9.1**. Check the [CHANGELOG](https://github.com/foodcoops/foodsoft/blob/master/CHANGELOG.md) before upgrading to review breaking changes, new features, and migration notes for each version.
+
+## Before you upgrade
+
+<Steps>
+  <Step title="Read the CHANGELOG">
+    Review the CHANGELOG entries for all versions between your current version and the target version. Look for any notes about breaking changes, removed features, or required manual migration steps.
+  </Step>
+  <Step title="Back up your database">
+    Always take a full database backup before upgrading. If something goes wrong, you need to be able to restore to the previous state.
+
+    ```bash
+    mysqldump -u foodsoft -p foodsoft_production > foodsoft_backup_$(date +%Y%m%d).sql
+    ```
+
+    For multi-coop installations, back up each database separately.
+  </Step>
+  <Step title="Back up your configuration">
+    Copy your `app_config.yml` and any customized configuration files to a safe location.
+
+    ```bash
+    cp config/app_config.yml config/app_config.yml.bak
+    ```
+  </Step>
+</Steps>
+
+## Upgrade process
+
+<Steps>
+  <Step title="Pull the new image">
+    Pull the latest official image (or a specific tagged version):
+
+    ```bash
+    docker pull foodcoops/foodsoft:latest
+    ```
+
+    To pin to a specific version, use a version tag:
+
+    ```bash
+    docker pull foodcoops/foodsoft:4.9.1
+    ```
+  </Step>
+  <Step title="Stop running containers">
+    Stop the web, worker, and cron containers before running migrations:
+
+    ```bash
+    docker stop foodsoft_web foodsoft_worker foodsoft_cron
+    ```
+
+    <Warning>
+      Do not run migrations while the application is serving traffic. Stop all Foodsoft containers first to avoid conflicts between old and new code during the migration.
+    </Warning>
+  </Step>
+  <Step title="Run database migrations">
+    Run `db:migrate` using the new image:
+
+    ```bash
+    docker run --name foodsoft_migrate --rm \
+      -e SECRET_KEY_BASE \
+      -e DATABASE_URL \
+      -e REDIS_URL \
+      -v $(pwd)/config/app_config.yml:/usr/src/app/config/app_config.yml:ro \
+      foodcoops/foodsoft:latest \
+      bundle exec rake db:migrate
+    ```
+
+    For multi-coop installations, run migrations for each scope:
+
+    ```bash
+    docker run --name foodsoft_migrate --rm \
+      -e SECRET_KEY_BASE \
+      -e DATABASE_URL \
+      -e REDIS_URL \
+      -e SCOPE=alpha \
+      -v $(pwd)/config/app_config.yml:/usr/src/app/config/app_config.yml:ro \
+      foodcoops/foodsoft:latest \
+      bundle exec rake db:migrate
+
+    # Repeat with SCOPE=beta, etc.
+    ```
+  </Step>
+  <Step title="Restart all containers">
+    Start the web, worker, and cron containers using the new image:
+
+    ```bash
+    docker start foodsoft_web foodsoft_worker foodsoft_cron
+    ```
+
+    Or, if you are recreating containers from the new image:
+
+    ```bash
+    docker run --name foodsoft_web -p 3000:3000 \
+      -e SECRET_KEY_BASE -e DATABASE_URL -e REDIS_URL \
+      -e RAILS_FORCE_SSL=false \
+      -v $(pwd)/config/app_config.yml:/usr/src/app/config/app_config.yml:ro \
+      foodcoops/foodsoft:latest
+
+    docker run --name foodsoft_worker \
+      -e SECRET_KEY_BASE -e DATABASE_URL -e REDIS_URL \
+      -v $(pwd)/config/app_config.yml:/usr/src/app/config/app_config.yml:ro \
+      foodcoops/foodsoft:latest ./proc-start worker
+
+    docker run --name foodsoft_cron \
+      -e SECRET_KEY_BASE -e DATABASE_URL -e REDIS_URL \
+      -v $(pwd)/config/app_config.yml:/usr/src/app/config/app_config.yml:ro \
+      foodcoops/foodsoft:latest ./proc-start cron
+    ```
+  </Step>
+  <Step title="Verify the deployment">
+    Open the application in a browser and confirm you can log in and that the expected version is running. Check the application logs for any errors:
+
+    ```bash
+    docker logs foodsoft_web
+    ```
+  </Step>
+</Steps>
+
+## Rolling back
+
+If the upgrade causes problems, stop the new containers, restore your database backup, and restart using the previous image version.
+
+```bash
+docker stop foodsoft_web foodsoft_worker foodsoft_cron
+
+# Restore the database
+mysql -u foodsoft -p foodsoft_production < foodsoft_backup_20260403.sql
+
+# Restart with the previous image
+docker run --name foodsoft_web -p 3000:3000 \
+  -e SECRET_KEY_BASE -e DATABASE_URL -e REDIS_URL \
+  -v $(pwd)/config/app_config.yml:/usr/src/app/config/app_config.yml:ro \
+  foodcoops/foodsoft:4.9.0
+```
+
+<Warning>
+  Rolling back is only reliable if you restore the database backup. The new image may have run migrations that are incompatible with older code. Do not attempt to run an older image against a migrated database without restoring the backup first.
+</Warning>
+
+## Checking the current version
+
+The installed version is recorded in the `VERSION` file at the root of the source tree and is also visible in the Foodsoft footer when logged in as an admin.
+
+## Upgrade tips
+
+<AccordionGroup>
+  <Accordion title="Use version-pinned image tags in production">
+    Avoid using `latest` in production docker-compose files. Pin to a specific version tag (e.g. `foodcoops/foodsoft:4.9.1`) so upgrades are explicit and controlled.
+  </Accordion>
+  <Accordion title="Test upgrades in a staging environment first">
+    Restore your production database backup to a staging environment and test the full upgrade procedure there before applying it to production.
+  </Accordion>
+  <Accordion title="Check plugin compatibility after upgrades">
+    Non-default plugins may lag behind core updates. After upgrading, verify that all enabled plugins are functioning correctly. Check the plugin README files for any version-specific notes.
+  </Accordion>
+</AccordionGroup>

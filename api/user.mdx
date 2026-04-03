@@ -1,0 +1,114 @@
+---
+title: "User"
+description: "API endpoints for the current user's profile, foodcoop config, and navigation."
+---
+
+These endpoints return information about the authenticated user and the foodcoop configuration.
+
+## Get current user
+
+```bash
+GET /{foodcoop}/api/v1/user
+```
+
+Returns the profile of the currently authenticated user.
+
+**Required scope:** `user:read`
+
+```bash
+curl https://your-foodsoft.example.com/f/api/v1/user \
+  -H "Authorization: Bearer YOUR_ACCESS_TOKEN"
+```
+
+**Response:**
+```json
+{
+  "user": {
+    "id": 3,
+    "name": "Jane Smith",
+    "email": "jane@example.com",
+    "locale": "en",
+    "ordergroup": {
+      "id": 12,
+      "name": "Smith Family"
+    }
+  }
+}
+```
+
+<ResponseField name="id" type="integer">User ID.</ResponseField>
+<ResponseField name="name" type="string">Full name of the user.</ResponseField>
+<ResponseField name="email" type="string">Email address.</ResponseField>
+<ResponseField name="locale" type="string">Preferred language locale (e.g. `en`, `de`).</ResponseField>
+<ResponseField name="ordergroup" type="object">
+  <Expandable title="ordergroup fields">
+    <ResponseField name="id" type="integer">Ordergroup ID.</ResponseField>
+    <ResponseField name="name" type="string">Ordergroup display name.</ResponseField>
+  </Expandable>
+</ResponseField>
+
+## Get foodcoop configuration
+
+```bash
+GET /{foodcoop}/api/v1/config
+```
+
+Returns public configuration values for the foodcoop, such as name, currency, and enabled features.
+
+**Required scope:** `user:read`
+
+```bash
+curl https://your-foodsoft.example.com/f/api/v1/config \
+  -H "Authorization: Bearer YOUR_ACCESS_TOKEN"
+```
+
+**Response:**
+```json
+{
+  "config": {
+    "name": "Green Coop",
+    "currency_unit": "€",
+    "use_nick": false,
+    "use_apple_points": true,
+    "price_markup": 2.0
+  }
+}
+```
+
+<ResponseField name="name" type="string">Name of the foodcoop.</ResponseField>
+<ResponseField name="currency_unit" type="string">Currency symbol used (e.g. `€`, `$`).</ResponseField>
+<ResponseField name="use_nick" type="boolean">Whether member nicknames are enabled.</ResponseField>
+<ResponseField name="use_apple_points" type="boolean">Whether the apple point participation system is active.</ResponseField>
+<ResponseField name="price_markup" type="number">Price markup percentage applied to articles.</ResponseField>
+
+## Get navigation
+
+```bash
+GET /{foodcoop}/api/v1/navigation
+```
+
+Returns the navigation structure available to the current user. Useful for building client applications that mirror the Foodsoft menu.
+
+**Required scope:** `user:read`
+
+```bash
+curl https://your-foodsoft.example.com/f/api/v1/navigation \
+  -H "Authorization: Bearer YOUR_ACCESS_TOKEN"
+```
+
+**Response:**
+```json
+{
+  "navigation": [
+    { "name": "Orders", "url": "/f/orders" },
+    { "name": "Finance", "url": "/f/finance" }
+  ]
+}
+```
+
+<ResponseField name="name" type="string">Display name of the navigation item.</ResponseField>
+<ResponseField name="url" type="string">Absolute path to the section in Foodsoft.</ResponseField>
+
+<Note>
+  The navigation structure returned depends on which features and plugins are enabled for your foodcoop, and on the current user's roles (e.g. admins see additional entries).
+</Note>

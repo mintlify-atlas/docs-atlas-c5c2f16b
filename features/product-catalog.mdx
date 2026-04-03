@@ -1,0 +1,186 @@
+---
+title: "Product catalog"
+description: "Managing articles, suppliers, and categories."
+keywords: ["articles", "products", "supplier", "catalog", "categories", "CSV upload", "sharedlists", "stock articles"]
+---
+
+Foodsoft stores your cooperative's purchasing catalog as a set of **articles** organised under **suppliers** and grouped by **article categories**. Keeping the catalog accurate ensures members see correct prices and that orders reach suppliers with the right product codes.
+
+---
+
+## Suppliers
+
+A supplier represents a company or farm from which the cooperative purchases goods. Every non-stock article belongs to exactly one supplier.
+
+### Required fields
+
+| Field | Description |
+|---|---|
+| **Name** | 4–30 characters, must be unique |
+| **Phone** | 8–25 characters |
+| **Address** | 8–50 characters |
+| **IBAN** | Optional, validated against standard IBAN format |
+
+### Managing suppliers
+
+<Steps>
+  <Step title="Add a supplier">
+    Go to **Suppliers → New supplier**. Fill in the name, phone, and address. Add an IBAN if your cooperative tracks bank transfers per supplier (requires `use_iban` in config).
+  </Step>
+  <Step title="Edit a supplier">
+    Click the supplier name in the supplier list, then choose **Edit**. You can also add a note (up to 250 characters) and ordering instructions visible to admins.
+  </Step>
+  <Step title="Delete a supplier">
+    Deleting a supplier soft-deletes it and all its articles so historic order data is preserved. You can filter to show deleted suppliers if needed.
+  </Step>
+</Steps>
+
+<Warning>
+  You cannot create two suppliers with the same name, even if the previous supplier has been deleted.
+</Warning>
+
+### Remote ordering
+
+Foodsoft can send finished orders to a supplier automatically:
+
+- **Email** — the order summary is sent as an email attachment.
+- **FTP** — a formatted file is uploaded to the supplier's FTP server. Configure the FTP URL and credentials in the supplier settings.
+
+---
+
+## Articles
+
+Each article tracks price, units, tax, deposit, and availability. Foodsoft keeps a full **price history** (`article_versions`); when a price changes on an article that is part of an open order, a new version is created so existing order prices remain consistent.
+
+### Article fields
+
+| Field | Description |
+|---|---|
+| **Name** | Display name shown to members |
+| **Unit** | How the article is measured, e.g. `kg`, `2 L`, `5 pieces` |
+| **Supplier order unit** | The unit in which you buy from the supplier (e.g. a box of 6) |
+| **Group order unit** | The unit members order in (e.g. individual bottles) |
+| **Price** | Net price per group-order unit |
+| **Tax** | VAT percentage (e.g. `7.0` for 7%) |
+| **Deposit** | Deposit per unit, if any |
+| **Unit quantity** | Number of group-order units per supplier order unit |
+| **Order number** | Supplier's article code — required for shared catalog sync |
+| **Note** | Optional short description shown to members |
+| **Manufacturer** | Original manufacturer name |
+| **Origin** | ISO 3166-1 country code, optionally with region (e.g. `Sicily, IT`) |
+| **Availability** | Whether the article is visible in orders |
+
+### Adding and editing articles
+
+<Steps>
+  <Step title="Open the supplier's article list">
+    Go to **Suppliers**, click the supplier, then select **Articles**.
+  </Step>
+  <Step title="Create a new article">
+    Click **New article**. Fill in at least the name, unit, price, and tax. Set `availability` to true to include the article in new orders.
+  </Step>
+  <Step title="Save">
+    Foodsoft saves the article and creates the first article version. Future price changes create additional versions automatically.
+  </Step>
+</Steps>
+
+<Note>
+  You cannot delete an article that is currently included in an open order. Mark it as unavailable instead, or wait until the order closes.
+</Note>
+
+---
+
+## Article categories
+
+Categories group articles in the ordering view and on pickup lists. They are shared across all suppliers.
+
+Navigate to **Article categories** to create or rename categories. When adding an article, select the appropriate category from the dropdown.
+
+<Tip>
+  Keep category names short and consistent — members see them as headings in the ordering form.
+</Tip>
+
+---
+
+## Uploading articles from a spreadsheet (CSV)
+
+Instead of entering articles one by one, you can import them from a spreadsheet file.
+
+<Steps>
+  <Step title="Open the upload form">
+    In a supplier's article list, click **Upload articles**.
+  </Step>
+  <Step title="Prepare the file">
+    Export your spreadsheet as CSV or use the Foodsoft format. Each row represents one article. The required columns map to the article fields listed above. The `order_number` column is used to match existing articles on re-import.
+  </Step>
+  <Step title="Upload and preview">
+    Select your file and click **Parse**. Foodsoft shows a preview of new articles, changed articles, and articles that would be removed.
+  </Step>
+  <Step title="Confirm">
+    Review the changes and click **Import** to apply them. New articles are added, changed articles are updated, and — if you chose to remove absent articles — missing articles are outlisted.
+  </Step>
+</Steps>
+
+---
+
+## Syncing with a shared article list (sharedlists)
+
+Sharedlists is a separate application that acts as a central article database, allowing multiple cooperatives to subscribe to a supplier's catalog.
+
+<Info>
+  Sharedlists requires a separate installation and database. Configure the connection in `app_config.yml` under `shared_lists`.
+</Info>
+
+### Sync modes
+
+When a supplier is connected to a remote source (`supplier_remote_source` URL), three sync strategies are available:
+
+<Tabs>
+  <Tab title="all_available">
+    New articles imported from the shared list are marked as **available** automatically.
+  </Tab>
+  <Tab title="all_unavailable">
+    New articles are imported as **unavailable**. An admin must explicitly activate each one.
+  </Tab>
+  <Tab title="import">
+    Only articles already in the local catalog are updated. No new articles are added automatically.
+  </Tab>
+</Tabs>
+
+### Running a sync
+
+<Steps>
+  <Step title="Open remote articles">
+    In the supplier view, click **Remote articles** to fetch the current list from the shared source.
+  </Step>
+  <Step title="Review changes">
+    Foodsoft compares remote articles against your local catalog using `order_number` as the key. It shows new articles, changed fields (name, price, unit, tax, deposit, etc.), and articles no longer in the remote list.
+  </Step>
+  <Step title="Apply">
+    Confirm the sync. Changed articles are updated, new articles are added according to the sync mode, and removed articles can be outlisted if the option is selected.
+  </Step>
+</Steps>
+
+<Warning>
+  Articles without an `order_number` cannot be matched to the shared list and will be listed separately during sync.
+</Warning>
+
+---
+
+## Stock articles
+
+Stock articles belong to the cooperative's internal stockroom rather than a supplier. They appear in **stock orders** and their quantities are tracked:
+
+- When a stock order closes, available quantity is reduced by the ordered amount.
+- Stock takings let you reconcile physical inventory against the system.
+
+Navigate to **Stock articles** to add, edit, or copy stock items. The fields are the same as regular articles, but without a supplier.
+
+<CardGroup cols={2}>
+  <Card title="Stock orders" icon="box">
+    Place internal orders against the stockroom. Works like a supplier order but draws down stock quantities automatically.
+  </Card>
+  <Card title="Stock takings" icon="clipboard-list">
+    Record a physical inventory count. Differences between counted and system quantities are saved for reconciliation.
+  </Card>
+</CardGroup>
